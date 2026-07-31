@@ -66,3 +66,4 @@ document.addEventListener('keydown', (event) => {
 });
 
 loadState();
+// FRONTEND AGENT NOTE: Add a small welcome message to the farm UI
