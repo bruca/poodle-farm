@@ -20,7 +20,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -50,6 +50,7 @@ jobs:
       - name: Create pull request
         uses: actions/github-script@v7
         with:
+          github-token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
@@ -66,25 +67,40 @@ jobs:
               return;
             }
 
-            const { data: pr } = await github.rest.pulls.create({
-              owner,
-              repo,
-              title,
-              head: branch,
-              base: baseBranch,
-              body
-            });
+            try {
+              const { data: pr } = await github.rest.pulls.create({
+                owner,
+                repo,
+                title,
+                head: branch,
+                base: baseBranch,
+                body
+              });
 
-            await github.rest.issues.addLabels({
-              owner,
-              repo,
-              issue_number: issueNumber,
-              labels: ['needs-review']
-            });
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                labels: ['needs-review']
+              });
 
-            await github.rest.issues.createComment({
-              issue_number: issueNumber,
-              owner,
-              repo,
-              body: `Started work on this task. A branch has been created and a pull request is now open: ${pr.html_url}`
-            });
+              await github.rest.issues.createComment({
+                issue_number: issueNumber,
+                owner,
+                repo,
+                body: `Started work on this task. A branch has been created and a pull request is now open: ${pr.html_url}`
+              });
+            } catch (error) {
+              const message = error.status === 403
+                ? 'I could not create a pull request automatically because this repository blocks GitHub Actions from creating PRs. Please enable "Allow GitHub Actions to create and approve pull requests" or provide a GH_PAT secret.'
+                : `I could not create a pull request automatically: ${error.message}`;
+
+              await github.rest.issues.createComment({
+                issue_number: issueNumber,
+                owner,
+                repo,
+                body: message
+              });
+
+              core.info(message);
+            }
