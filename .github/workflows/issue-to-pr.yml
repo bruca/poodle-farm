@@ -68,6 +68,24 @@ jobs:
             }
 
             try {
+              const { data: comparison } = await github.rest.repos.compareCommits({
+                owner,
+                repo,
+                base: baseBranch,
+                head: branch
+              });
+
+              if (comparison.status === 'identical') {
+                await github.rest.issues.createComment({
+                  issue_number: issueNumber,
+                  owner,
+                  repo,
+                  body: `Branch ${branch} does not yet contain any commits different from ${baseBranch}, so no pull request was created.`
+                });
+                core.info(`No commits between ${baseBranch} and ${branch}`);
+                return;
+              }
+
               const { data: pr } = await github.rest.pulls.create({
                 owner,
                 repo,
