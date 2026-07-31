@@ -1,14 +1,3 @@
-const state = {
-  coins: 140,
-  crops: 4,
-  feed: 2,
-  animals: [
-    { name: 'Poppy', type: 'Poodle', mood: 'Happy' },
-    { name: 'Miso', type: 'Poodle', mood: 'Curious' },
-  ],
-  log: ['Welcome to your poodle farm.']
-};
-
 const refs = {
   coins: document.getElementById('coins'),
   crops: document.getElementById('crops'),
@@ -17,9 +6,30 @@ const refs = {
   logList: document.getElementById('log-list')
 };
 
-function addLog(message) {
-  state.log.unshift(message);
-  if (state.log.length > 8) state.log.pop();
+let state = {
+  coins: 140,
+  crops: 4,
+  feed: 2,
+  animals: [],
+  log: ['Welcome to your poodle farm.']
+};
+
+async function loadState() {
+  const response = await fetch('/api/farm/state');
+  const payload = await response.json();
+  state = payload.state;
+  render();
+}
+
+async function performAction(action) {
+  const response = await fetch('/api/farm/actions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action })
+  });
+  const payload = await response.json();
+  state = payload.state;
+  render();
 }
 
 function render() {
@@ -31,7 +41,7 @@ function render() {
   state.animals.forEach((animal) => {
     const card = document.createElement('article');
     card.className = 'animal-card';
-    card.innerHTML = `<strong>${animal.name}</strong><div>${animal.type}</div><div>Mood: ${animal.mood}</div>`;
+    card.innerHTML = `<strong>${animal.name}</strong><div>${animal.type}</div><div>Mood: ${animal.mood}</div><div>Rarity: ${animal.rarity}</div>`;
     refs.animalList.appendChild(card);
   });
 
@@ -41,52 +51,6 @@ function render() {
     item.textContent = entry;
     refs.logList.appendChild(item);
   });
-}
-
-function performAction(action) {
-  switch (action) {
-    case 'plant':
-      state.crops += 3;
-      state.coins -= 10;
-      addLog('You planted fresh crops.');
-      break;
-    case 'process':
-      if (state.crops > 0) {
-        state.crops -= 1;
-        state.feed += 2;
-        addLog('Crops became nutritious feed.');
-      } else {
-        addLog('No crops left to process.');
-      }
-      break;
-    case 'breed':
-      if (state.feed > 0 && state.animals.length >= 2) {
-        state.feed -= 1;
-        state.coins += 25;
-        const parent = state.animals[0];
-        state.animals.push({
-          name: `${parent.name}Mix`,
-          type: 'Purrdoodle',
-          mood: 'Playful'
-        });
-        addLog('A new hybrid was born from your poodles.');
-      } else {
-        addLog('You need more feed and at least two animals to breed.');
-      }
-      break;
-    case 'sell':
-      if (state.animals.length > 0) {
-        const sold = state.animals.shift();
-        state.coins += 40;
-        addLog(`Sold ${sold.name} to the market.`);
-      } else {
-        addLog('No animals are ready to sell.');
-      }
-      break;
-    default:
-      break;
-  }
-  render();
 }
 
 document.querySelectorAll('[data-action]').forEach((button) => {
@@ -101,4 +65,4 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-render();
+loadState();

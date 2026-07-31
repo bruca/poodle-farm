@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "description": "A responsive HTML5 farm-breeding game with a Node.js backend.",
-  "main": "server.js",
+  "main": "src/server/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
+    "start": "node src/server/server.js",
+    "dev": "node src/server/server.js",
     "test": "node --test"
   },
   "dependencies": {

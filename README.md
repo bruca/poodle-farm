@@ -17,7 +17,8 @@ Then open http://localhost:3000.
 - Mouse, touch, and keyboard controls
 - Simple crop-to-feed loop
 - Hybrid breeding prototype
-- Node.js API health endpoint
+- Market sales and farm economy
+- Node.js API for farm state and actions
 
 ## AI pipeline plan
 
