@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: linear-gradient(135deg, #140d2b 0%, #2b1255 50%, #4d2b82 100%);
+  color: #f7efff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #140d2b 0%, #2b1255 50%, #4d2b82 100%); }
+button { font: inherit; }
+.app-shell { max-width: 1100px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+.hero-card, .controls-card, .board-card, .log-card {
+  background: rgba(12, 9, 24, 0.8);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  padding: 1rem;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+  backdrop-filter: blur(10px);
+}
+.hero-card { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.eyebrow { text-transform: uppercase; letter-spacing: 0.24em; color: #c8b2ff; font-size: 0.75rem; margin: 0 0 0.3rem; }
+h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.6rem); }
+.subtitle { margin: 0.35rem 0 0; color: #d4c9ff; }
+.status-grid { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.pill { padding: 0.65rem 0.85rem; border-radius: 999px; background: rgba(255,255,255,0.1); }
+.button-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+button {
+  border: 0; border-radius: 14px; padding: 0.9rem 1rem; cursor: pointer;
+  background: linear-gradient(135deg, #8f58ff, #5b7cff); color: white;
+  min-height: 48px; touch-action: manipulation;
+}
+button:active { transform: scale(0.98); }
+.hint { color: #d8d0ff; font-size: 0.9rem; }
+.board-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.animal-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.animal-card { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 0.9rem; }
+.animal-card strong { display: block; margin-bottom: 0.25rem; }
+.log-card ul { padding-left: 1rem; color: #efe6ff; }
+@media (max-width: 760px) {
+  .button-grid { grid-template-columns: 1fr 1fr; }
+  .animal-list { grid-template-columns: 1fr; }
+}

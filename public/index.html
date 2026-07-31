@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Poodle Farm</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero-card">
+        <div>
+          <p class="eyebrow">Responsive HTML5 prototype</p>
+          <h1>Poodle Farm</h1>
+          <p class="subtitle">Grow crops, feed animals, breed hybrids, and expand your market empire.</p>
+        </div>
+        <div class="status-grid">
+          <div class="pill">Coins <span id="coins">0</span></div>
+          <div class="pill">Crops <span id="crops">0</span></div>
+          <div class="pill">Feed <span id="feed">0</span></div>
+        </div>
+      </header>
+
+      <section class="controls-card">
+        <h2>Farm Actions</h2>
+        <div class="button-grid">
+          <button data-action="plant">Plant Crops</button>
+          <button data-action="process">Turn Crops into Feed</button>
+          <button data-action="breed">Breed Hybrid</button>
+          <button data-action="sell">Sell a Creature</button>
+        </div>
+        <p class="hint">Keyboard shortcuts: 1 Plant, 2 Process, 3 Breed, 4 Sell</p>
+      </section>
+
+      <section class="board-card">
+        <div class="board-header">
+          <h2>Animals</h2>
+          <p>Touch, click, or use the keyboard to manage your farm.</p>
+        </div>
+        <div id="animal-list" class="animal-list"></div>
+      </section>
+
+      <section class="log-card">
+        <h2>Farm Log</h2>
+        <ul id="log-list"></ul>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

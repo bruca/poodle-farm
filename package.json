@@ -1,0 +1,15 @@
+{
+  "name": "poodle-farm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A responsive HTML5 farm-breeding game with a Node.js backend.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
