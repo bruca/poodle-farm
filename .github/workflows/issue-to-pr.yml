@@ -12,7 +12,7 @@ permissions:
 jobs:
   create-branch:
     runs-on: ubuntu-latest
-    if: contains(github.event.issue.labels.*.name, 'agent')
+    if: ${{ contains(join(github.event.issue.labels.*.name, ','), 'agent') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
