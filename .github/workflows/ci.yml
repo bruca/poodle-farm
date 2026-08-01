@@ -75,9 +75,10 @@ jobs:
       - name: Smoke test container
         run: |
           CONTAINER_ID=$(docker run --detach --read-only --tmpfs /tmp --publish 3001:3000 poodle-farm:ci)
-          cleanup() { docker rm --force "$CONTAINER_ID"; }
-          trap cleanup EXIT
-          for attempt in {1..20}; do
+          # The container ID is immutable, so expanding it while installing the trap is safe.
+          # shellcheck disable=SC2064
+          trap "docker rm --force '$CONTAINER_ID'" EXIT
+          for _ in {1..20}; do
             if curl --fail --silent http://127.0.0.1:3001/api/health; then
               exit 0
             fi

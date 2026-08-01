@@ -23,6 +23,25 @@ for (const file of workflowFiles) {
   for (const [jobName, job] of Object.entries(workflow.jobs)) {
     if (!job["timeout-minutes"])
       throw new Error(`${file}:${jobName} needs timeout-minutes.`);
+
+    const usesCodeql = job.steps?.some((step) =>
+      step.uses?.startsWith("github/codeql-action/"),
+    );
+    if (usesCodeql) {
+      const permissions = job.permissions ?? workflow.permissions;
+      const requiredPermissions = {
+        actions: "read",
+        contents: "read",
+        "security-events": "write",
+      };
+      for (const [permission, access] of Object.entries(requiredPermissions)) {
+        if (permissions?.[permission] !== access) {
+          throw new Error(
+            `${file}:${jobName} must grant ${permission}: ${access} for CodeQL.`,
+          );
+        }
+      }
+    }
   }
   if (/\bnpm install\b/.test(source))
     throw new Error(`${file} must use npm ci.`);
