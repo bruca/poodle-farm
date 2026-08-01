@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle Content"
+  short_description: "Create safe, coherent farm content"
+  default_prompt: "Use $poodle-content to add a family-friendly animal or story event."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle Gameplay"
+  short_description: "Implement and balance farm mechanics"
+  default_prompt: "Use $poodle-gameplay to implement and test a farm mechanic."

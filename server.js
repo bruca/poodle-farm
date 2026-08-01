@@ -1,7 +1,8 @@
-const { startServer, app, state } = require('./src/server/server');
+const { app, createApp, startServer } = require("./src/server/server");
+const { createMemoryFarmStore } = require("./src/server/stateStore");
 
 if (require.main === module) {
   startServer();
 }
 
-module.exports = { app, startServer, state };
+module.exports = { app, createApp, createMemoryFarmStore, startServer };

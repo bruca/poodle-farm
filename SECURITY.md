@@ -1,21 +1,24 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Poodle Farm is a pre-release prototype. Security fixes are applied to the
+latest commit on `main`; older commits and generated preview images are not
+supported.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Report a vulnerability
 
-## Reporting a Vulnerability
+Do not open a public issue for a suspected vulnerability. Use GitHub's private
+security advisory flow for this repository. Include affected files, impact,
+reproduction steps, and any suggested mitigation.
 
-Use this section to tell people how to report a vulnerability.
+Maintainers should acknowledge a report within three business days and provide
+an initial severity assessment within seven business days. Public disclosure
+should wait until a fix is available.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+## Secrets
+
+- Never commit `.env` files, API keys, GitHub tokens, or production data.
+- Store automation credentials in GitHub Actions secrets.
+- Treat issue, pull-request, branch, and model output content as untrusted.
+- Use protected GitHub environments for package publishing or deployment.

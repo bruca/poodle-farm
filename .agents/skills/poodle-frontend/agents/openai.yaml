@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle Frontend"
+  short_description: "Build accessible responsive farm UI"
+  default_prompt: "Use $poodle-frontend to improve a responsive farm interaction."

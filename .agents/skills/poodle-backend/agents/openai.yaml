@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle Backend"
+  short_description: "Build validated farm APIs and stores"
+  default_prompt: "Use $poodle-backend to add a tested farm API behavior."

@@ -1,5 +1,5 @@
-module.exports = [
-  { id: 1, name: 'Poppy', type: 'Poodle', mood: 'Happy', rarity: 'common' },
-  { id: 2, name: 'Miso', type: 'Poodle', mood: 'Curious', rarity: 'common' },
-  { id: 3, name: 'Luna', type: 'Cat', mood: 'Gentle', rarity: 'common' }
-];
+module.exports = Object.freeze([
+  Object.freeze({ id: "poodle", name: "Poodle", rarity: "common" }),
+  Object.freeze({ id: "purrdoodle", name: "Purrdoodle", rarity: "rare" }),
+  Object.freeze({ id: "cat", name: "Cat", rarity: "common" }),
+]);

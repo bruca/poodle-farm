@@ -1,67 +1,133 @@
-const defaultState = {
-  coins: 140,
-  crops: 4,
-  feed: 2,
-  animals: [
-    { id: 1, name: 'Poppy', type: 'Poodle', mood: 'Happy', rarity: 'common' },
-    { id: 2, name: 'Miso', type: 'Poodle', mood: 'Curious', rarity: 'common' }
-  ],
-  log: ['Welcome to your poodle farm.']
-};
+const { randomUUID } = require("node:crypto");
 
-function applyAction(state, action) {
-  const nextState = JSON.parse(JSON.stringify(state));
+const ACTIONS = Object.freeze(["plant", "process", "breed", "sell"]);
+const MAX_LOG_ENTRIES = 8;
 
-  switch (action) {
-    case 'plant':
-      nextState.crops += 3;
-      nextState.coins -= 10;
-      nextState.log.unshift('You planted fresh crops.');
-      break;
-    case 'process':
-      if (nextState.crops > 0) {
-        nextState.crops -= 1;
-        nextState.feed += 2;
-        nextState.log.unshift('Crops were turned into nutritious feed.');
-      } else {
-        nextState.log.unshift('No crops left to process.');
-      }
-      break;
-    case 'breed':
-      if (nextState.feed > 0 && nextState.animals.length >= 2) {
-        nextState.feed -= 1;
-        nextState.coins += 25;
-        const parent = nextState.animals[0];
-        nextState.animals.push({
-          id: Date.now(),
-          name: `${parent.name}Mix`,
-          type: 'Purrdoodle',
-          mood: 'Playful',
-          rarity: 'rare'
-        });
-        nextState.log.unshift('A new hybrid was born from your poodles.');
-      } else {
-        nextState.log.unshift('You need more feed and at least two animals to breed.');
-      }
-      break;
-    case 'sell':
-      if (nextState.animals.length > 0) {
-        const sold = nextState.animals.shift();
-        nextState.coins += 40;
-        nextState.log.unshift(`Sold ${sold.name} to the market.`);
-      } else {
-        nextState.log.unshift('No animals are ready to sell.');
-      }
-      break;
-    default:
-      nextState.log.unshift('Unknown action.');
+class GameRuleError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "GameRuleError";
+    this.code = code;
+  }
+}
+
+function createFarmState() {
+  return {
+    coins: 140,
+    crops: 4,
+    feed: 2,
+    animals: [
+      {
+        id: "poppy",
+        name: "Poppy",
+        type: "Poodle",
+        mood: "Happy",
+        rarity: "common",
+        foundation: true,
+      },
+      {
+        id: "miso",
+        name: "Miso",
+        type: "Poodle",
+        mood: "Curious",
+        rarity: "common",
+        foundation: true,
+      },
+    ],
+    log: ["Welcome to your poodle farm."],
+  };
+}
+
+function addLogEntry(state, message) {
+  state.log.unshift(message);
+  state.log = state.log.slice(0, MAX_LOG_ENTRIES);
+}
+
+function applyAction(state, action, options = {}) {
+  if (!ACTIONS.includes(action)) {
+    throw new GameRuleError(
+      "invalid_action",
+      "Choose a supported farm action.",
+    );
   }
 
-  if (nextState.log.length > 8) {
-    nextState.log.pop();
+  const nextState = structuredClone(state);
+  const idFactory = options.idFactory || randomUUID;
+
+  switch (action) {
+    case "plant":
+      if (nextState.coins < 10) {
+        throw new GameRuleError(
+          "insufficient_coins",
+          "You need 10 coins to plant crops.",
+        );
+      }
+      nextState.coins -= 10;
+      nextState.crops += 3;
+      addLogEntry(nextState, "You planted three fresh crops.");
+      break;
+    case "process":
+      if (nextState.crops < 1) {
+        throw new GameRuleError(
+          "insufficient_crops",
+          "You need a crop to make feed.",
+        );
+      }
+      nextState.crops -= 1;
+      nextState.feed += 2;
+      addLogEntry(nextState, "A crop became two portions of nutritious feed.");
+      break;
+    case "breed":
+      if (nextState.animals.length < 2) {
+        throw new GameRuleError(
+          "insufficient_animals",
+          "You need two animals to breed.",
+        );
+      }
+      if (nextState.feed < 1) {
+        throw new GameRuleError(
+          "insufficient_feed",
+          "You need one feed to breed.",
+        );
+      }
+      nextState.feed -= 1;
+      nextState.animals.push({
+        id: idFactory(),
+        name: `${nextState.animals[0].name}Mix`,
+        type: "Purrdoodle",
+        mood: "Playful",
+        rarity: "rare",
+        foundation: false,
+      });
+      addLogEntry(nextState, "A new hybrid was born from your poodles.");
+      break;
+    case "sell": {
+      const saleIndex = nextState.animals.findLastIndex(
+        (animal) => !animal.foundation,
+      );
+      if (nextState.animals.length <= 2 || saleIndex === -1) {
+        throw new GameRuleError(
+          "no_sellable_animals",
+          "Breed a non-foundation creature before visiting the market.",
+        );
+      }
+      const [sold] = nextState.animals.splice(saleIndex, 1);
+      nextState.coins += 40;
+      addLogEntry(nextState, `Sold ${sold.name} to the market.`);
+      break;
+    }
   }
 
   return nextState;
 }
 
-module.exports = { defaultState, applyAction };
+const defaultState = createFarmState();
+
+module.exports = {
+  ACTIONS,
+  GameRuleError,
+  MAX_LOG_ENTRIES,
+  applyAction,
+  createFarmState,
+  defaultState,
+};

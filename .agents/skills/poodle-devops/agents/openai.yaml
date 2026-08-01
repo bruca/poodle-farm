@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle DevOps"
+  short_description: "Maintain secure CI and automation"
+  default_prompt: "Use $poodle-devops to improve a secure repository workflow."

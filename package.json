@@ -4,12 +4,34 @@
   "private": true,
   "description": "A responsive HTML5 farm-breeding game with a Node.js backend.",
   "main": "src/server/server.js",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11"
+  },
   "scripts": {
     "start": "node src/server/server.js",
     "dev": "node src/server/server.js",
-    "test": "node --test"
+    "build": "node scripts/build.js",
+    "clean": "node scripts/build.js --clean",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "test": "node --test test/*.test.js",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-branches=80 --test-coverage-functions=85 --test-coverage-lines=90 --test test/*.test.js",
+    "test:e2e": "playwright test",
+    "validate:skills": "node scripts/validate-skills.js",
+    "validate:workflows": "node scripts/validate-workflows.js",
+    "check": "npm run format:check && npm run lint && npm run validate:skills && npm run validate:workflows && npm run test:coverage && npm run build"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^4.22.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.12.1",
+    "@playwright/test": "^1.62.1",
+    "eslint": "^10.8.0",
+    "prettier": "^3.9.6",
+    "yaml": "^2.9.0"
   }
 }

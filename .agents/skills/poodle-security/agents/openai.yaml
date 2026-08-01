@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle Security"
+  short_description: "Review farm trust boundaries and secrets"
+  default_prompt: "Use $poodle-security to review a change for security risks."

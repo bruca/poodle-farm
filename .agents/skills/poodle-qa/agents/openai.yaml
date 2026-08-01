@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle QA"
+  short_description: "Verify farm behavior and regressions"
+  default_prompt: "Use $poodle-qa to verify a farm user flow and report failures."

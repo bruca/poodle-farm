@@ -1,0 +1,4 @@
+interface:
+  display_name: "Poodle Release"
+  short_description: "Package and verify farm releases"
+  default_prompt: "Use $poodle-release to prepare and verify a Poodle Farm release."
