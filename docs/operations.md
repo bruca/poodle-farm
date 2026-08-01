@@ -35,6 +35,11 @@ The Pages workflow verifies the project and publishes `.build/client` whenever
 **GitHub Actions**. The Vite output uses relative URLs, so both user sites and
 project sites work without a repository-specific base path.
 
+When GitHub suggests starter workflow templates, do not create one: this
+repository already has `.github/workflows/pages.yml`. A second generated Pages
+workflow deploys source files instead of the compiled client and also breaks
+the repository's workflow validation gate.
+
 The build job has read-only Pages access so `configure-pages` can inspect that
 setting. It deliberately does not use the action's automatic `enablement`
 option because enabling a Pages site requires a separate privileged token;
