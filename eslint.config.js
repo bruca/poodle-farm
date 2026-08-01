@@ -1,6 +1,7 @@
 module.exports = [
   {
     ignores: [
+      ".build/**",
       "coverage/**",
       "dist/**",
       "node_modules/**",
@@ -9,7 +10,7 @@ module.exports = [
     ],
   },
   {
-    files: ["**/*.js"],
+    files: ["**/*.{js,mjs}"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "commonjs",
@@ -33,11 +34,23 @@ module.exports = [
     },
   },
   {
-    files: ["public/**/*.js"],
+    files: ["public/**/*.{js,mjs}"],
     languageOptions: {
+      sourceType: "module",
       globals: {
-        ApiError: "readonly",
+        console: "readonly",
         document: "readonly",
+        fetch: "readonly",
+        window: "readonly",
+      },
+    },
+  },
+  {
+    files: ["vite.config.mjs"],
+    languageOptions: {
+      sourceType: "module",
+      globals: {
+        process: "readonly",
       },
     },
   },

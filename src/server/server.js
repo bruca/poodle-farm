@@ -1,13 +1,66 @@
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 const express = require("express");
-const { ACTIONS, GameRuleError, applyAction } = require("../game/farmLogic");
+const {
+  ACTIONS,
+  GameRuleError,
+  advanceFarmState,
+  applyAction,
+} = require("../game/farmLogic");
 const catalog = require("../content/animals");
 const { createMemoryFarmStore } = require("./stateStore");
 
 const SESSION_COOKIE = "poodle_session";
 const SESSION_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const GAME_ID_PATTERN = /^[a-zA-Z0-9-]{1,80}$/;
+const SIMPLE_ACTIONS = new Set(["plant", "process", "collectPoop"]);
+
+function hasExactKeys(body, keys) {
+  const actual = Object.keys(body).sort();
+  return (
+    actual.length === keys.length &&
+    keys.every((key, index) => key === actual[index])
+  );
+}
+
+function validGameId(value) {
+  return typeof value === "string" && GAME_ID_PATTERN.test(value);
+}
+
+function validActionBody(body) {
+  if (
+    !body ||
+    Array.isArray(body) ||
+    typeof body.action !== "string" ||
+    !ACTIONS.includes(body.action)
+  ) {
+    return false;
+  }
+  if (SIMPLE_ACTIONS.has(body.action)) return hasExactKeys(body, ["action"]);
+  if (body.action === "feed" || body.action === "sell") {
+    return (
+      hasExactKeys(body, ["action", "animalId"]) && validGameId(body.animalId)
+    );
+  }
+  if (body.action === "harvest" || body.action === "fertilize") {
+    return hasExactKeys(body, ["action", "plotId"]) && validGameId(body.plotId);
+  }
+  if (body.action === "buy") {
+    return (
+      hasExactKeys(body, ["action", "breedId"]) && validGameId(body.breedId)
+    );
+  }
+  if (body.action === "breed") {
+    return (
+      hasExactKeys(body, ["action", "parentIds"]) &&
+      Array.isArray(body.parentIds) &&
+      body.parentIds.length === 2 &&
+      body.parentIds.every(validGameId)
+    );
+  }
+  return false;
+}
 
 function parseCookies(header = "") {
   return header.split(";").reduce((cookies, pair) => {
@@ -49,6 +102,8 @@ function createApp(options = {}) {
   const store = options.store || createMemoryFarmStore();
   const sessionIdFactory = options.sessionIdFactory || randomUUID;
   const animalIdFactory = options.animalIdFactory || randomUUID;
+  const nowFactory = options.nowFactory || Date.now;
+  const random = options.random || Math.random;
   const publicDirectory = path.join(__dirname, "..", "..", "public");
 
   app.disable("x-powered-by");
@@ -61,7 +116,8 @@ function createApp(options = {}) {
 
   app.get("/api/farm/state", (req, res) => {
     const sessionId = resolveSessionId(req, res, sessionIdFactory);
-    res.json({ state: store.get(sessionId), catalog });
+    const state = advanceFarmState(store.get(sessionId), nowFactory());
+    res.json({ state: store.set(sessionId, state), catalog });
   });
 
   app.post("/api/farm/actions", (req, res) => {
@@ -73,13 +129,7 @@ function createApp(options = {}) {
         "Use the application/json content type.",
       );
     }
-    if (
-      !req.body ||
-      Array.isArray(req.body) ||
-      Object.keys(req.body).length !== 1 ||
-      typeof req.body.action !== "string" ||
-      !ACTIONS.includes(req.body.action)
-    ) {
+    if (!validActionBody(req.body)) {
       return sendError(
         res,
         400,
@@ -92,6 +142,12 @@ function createApp(options = {}) {
     try {
       const nextState = applyAction(store.get(sessionId), req.body.action, {
         idFactory: animalIdFactory,
+        random,
+        now: nowFactory(),
+        animalId: req.body.animalId,
+        plotId: req.body.plotId,
+        breedId: req.body.breedId,
+        parentIds: req.body.parentIds,
       });
       return res.json({ state: store.set(sessionId, nextState), catalog });
     } catch (error) {

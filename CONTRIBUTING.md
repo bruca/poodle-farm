@@ -19,6 +19,8 @@ local environment files.
 - Automated tests cover success and failure paths.
 - Keyboard, touch, focus, narrow-screen, and reduced-motion behavior are
   considered for UI work.
+- 3D changes preserve actor boundaries, avoid unnecessary engine-wide imports,
+  and stay within the documented mobile bundle and rendering budgets.
 - No secret or untrusted-input handling regression is introduced.
 - Documentation describes any user-visible or operational change.
 

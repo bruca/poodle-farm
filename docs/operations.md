@@ -4,6 +4,9 @@
 
 - `PORT`: HTTP port; defaults to `3000`.
 - `NODE_ENV`: set to `production` to mark the session cookie secure.
+- `POODLE_WEB_PORT`: Vite development port; defaults to `3000`.
+- `POODLE_API_PORT`: Express development port proxied by Vite; defaults to
+  `3001`.
 - `OPENAI_API_KEY`: required only by issue-to-PR generation.
 - `OPENAI_MODEL`: generation model; defaults to `gpt-5.6`.
 - `OPENAI_REASONING_EFFORT`: defaults to `medium`.
@@ -11,9 +14,15 @@
 
 ## Deployment
 
-Build the portable image with `docker build -t poodle-farm .`. Run it with a
-read-only root filesystem when the platform supports it; the application does
-not require persistent disk in v0.1. Verify `/api/health` after rollout.
+`npm run dev` starts Vite and Express together for local development. `npm
+start` creates a production build and serves it from `dist/`. The browser bundle
+is self-hosted and does not load Babylon from a third-party CDN.
+
+Build the portable image with `docker build -t poodle-farm .`. The build stage
+compiles the 3D client before the runtime image installs production server
+dependencies. Run it with a read-only root filesystem when the platform
+supports it; the application does not require persistent disk in v0.1. Verify
+`/api/health` and that the canvas reaches its ready state after rollout.
 
 The release workflow publishes version tags to GitHub Container Registry. Set
 the repository package visibility deliberately and protect the `production`

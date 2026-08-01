@@ -3,81 +3,155 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#2b1255" />
+    <meta name="theme-color" content="#244a36" />
+    <meta
+      name="description"
+      content="Explore a cheerful 3D farm, care for poodles, grow crops, and breed magical hybrids."
+    />
     <title>Poodle Farm</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#farm-actions">Skip to farm actions</a>
-    <main class="app-shell">
-      <header class="hero-card">
-        <div>
-          <p class="eyebrow">Responsive HTML5 prototype</p>
-          <h1>Poodle Farm</h1>
-          <p class="subtitle">
-            Grow crops, feed animals, breed hybrids, and expand your market
-            empire.
-          </p>
-        </div>
-        <dl class="status-grid" aria-label="Farm resources">
-          <div class="pill">
-            <dt>Coins</dt>
+
+    <main class="game-shell">
+      <canvas
+        id="game-canvas"
+        tabindex="0"
+        role="application"
+        aria-label="Interactive 3D Poodle Farm"
+        aria-describedby="game-instructions"
+      >
+        Your browser needs WebGL to display the interactive farm.
+      </canvas>
+      <div class="scene-vignette" aria-hidden="true"></div>
+
+      <div id="loading-screen" class="loading-screen" role="status">
+        <div class="loading-mark" aria-hidden="true">🐾</div>
+        <strong>Growing your farm…</strong>
+        <span id="loading-detail">Preparing the meadow</span>
+      </div>
+
+      <header class="top-hud">
+        <h1 class="sr-only">Poodle Farm</h1>
+        <p id="game-instructions" class="sr-only">
+          Tap the ground to walk, tap ripe corn to harvest, tap poop to collect
+          manure, and drag two adult poodles together to breed.
+        </p>
+
+        <dl class="resource-bar" aria-label="Farm resources">
+          <div class="resource-pill resource-coins">
+            <dt><span aria-hidden="true">🪙</span> Coins</dt>
             <dd id="coins">0</dd>
           </div>
-          <div class="pill">
-            <dt>Crops</dt>
+          <div class="resource-pill resource-crops">
+            <dt><span aria-hidden="true">🌾</span> Crops</dt>
             <dd id="crops">0</dd>
           </div>
-          <div class="pill">
-            <dt>Feed</dt>
+          <div class="resource-pill resource-feed">
+            <dt><span aria-hidden="true">🥣</span> Feed</dt>
             <dd id="feed">0</dd>
+          </div>
+          <div class="resource-pill resource-manure">
+            <dt><span aria-hidden="true">🪴</span> Manure</dt>
+            <dd id="manure">0</dd>
           </div>
         </dl>
       </header>
 
+      <button
+        id="center-player"
+        class="floating-control center-player"
+        type="button"
+        aria-label="Center camera on farmer"
+        title="Center camera on farmer"
+      >
+        <span aria-hidden="true">⌖</span>
+      </button>
+
+      <details class="farm-book">
+        <summary>
+          <span aria-hidden="true">📖</span>
+          Farm book
+          <span id="animal-count" class="count-badge">0</span>
+        </summary>
+        <div class="farm-book-body">
+          <section aria-labelledby="market-title">
+            <h2 id="market-title">Puppy market</h2>
+            <p class="market-help">
+              Select a newborn breed, then use the market action below.
+            </p>
+            <div id="market-list" class="market-list"></div>
+          </section>
+          <section aria-labelledby="animals-title">
+            <h2 id="animals-title">Animals</h2>
+            <div id="animal-list" class="animal-list"></div>
+          </section>
+          <section aria-labelledby="farm-log-title">
+            <h2 id="farm-log-title">Recent moments</h2>
+            <ul id="log-list" class="farm-log"></ul>
+          </section>
+        </div>
+      </details>
+
+      <p
+        id="status-message"
+        class="status-toast"
+        role="status"
+        aria-live="polite"
+      ></p>
+      <p
+        id="movement-status"
+        class="sr-only"
+        role="status"
+        aria-live="polite"
+      ></p>
+
       <section
         id="farm-actions"
-        class="controls-card"
+        class="action-dock"
         aria-labelledby="farm-actions-title"
+        tabindex="-1"
       >
-        <h2 id="farm-actions-title">Farm actions</h2>
-        <div class="button-grid">
-          <button data-action="plant" aria-keyshortcuts="1">Plant crops</button>
-          <button data-action="process" aria-keyshortcuts="2">
-            Turn crops into feed
-          </button>
-          <button data-action="breed" aria-keyshortcuts="3">
-            Breed hybrid
-          </button>
-          <button data-action="sell" aria-keyshortcuts="4">
-            Sell a creature
-          </button>
-        </div>
-        <p class="hint">
-          Keyboard shortcuts: 1 Plant, 2 Process, 3 Breed, 4 Sell
-        </p>
-        <p
-          id="status-message"
-          class="status-message"
-          role="status"
-          aria-live="polite"
-        ></p>
-      </section>
-
-      <section class="board-card" aria-labelledby="animals-title">
-        <div class="board-header">
-          <h2 id="animals-title">Animals</h2>
-          <p>Touch, click, or use the keyboard to manage your farm.</p>
-        </div>
-        <div id="animal-list" class="animal-list"></div>
-      </section>
-
-      <section class="log-card" aria-labelledby="farm-log-title">
-        <h2 id="farm-log-title">Farm log</h2>
-        <ul id="log-list"></ul>
+        <h2 id="farm-actions-title" class="sr-only">Farm actions</h2>
+        <button data-action="plant" aria-keyshortcuts="1" type="button">
+          <span class="action-icon" aria-hidden="true">🌱</span>
+          <span class="action-copy">
+            <strong>Plant corn</strong>
+            <small>10 coins</small>
+          </span>
+        </button>
+        <button data-action="process" aria-keyshortcuts="2" type="button">
+          <span class="action-icon" aria-hidden="true">⚙️</span>
+          <span class="action-copy">
+            <strong>Make feed</strong>
+            <small>Pack 1 corn</small>
+          </span>
+        </button>
+        <button data-action="feed" aria-keyshortcuts="3" type="button">
+          <span class="action-icon" aria-hidden="true">🦴</span>
+          <span class="action-copy">
+            <strong>Feed Poppy</strong>
+            <small>1 feed</small>
+          </span>
+        </button>
+        <button data-action="buy" aria-keyshortcuts="4" type="button">
+          <span class="action-icon" aria-hidden="true">🐶</span>
+          <span class="action-copy">
+            <strong>Buy puppy</strong>
+            <small>Select at market</small>
+          </span>
+        </button>
+        <button data-action="sell" aria-keyshortcuts="5" type="button">
+          <span class="action-icon" aria-hidden="true">🏡</span>
+          <span class="action-copy">
+            <strong>Sell poodle</strong>
+            <small>Select an adult</small>
+          </span>
+        </button>
       </section>
     </main>
 
-    <script src="/app.js"></script>
+    <script type="module" src="/app.js"></script>
   </body>
 </html>

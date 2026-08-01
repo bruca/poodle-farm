@@ -5,6 +5,7 @@ node_modules/
 .nyc_output/
 coverage/
 dist/
+.build/
 playwright-report/
 test-results/
 .cache/

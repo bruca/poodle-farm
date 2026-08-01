@@ -1,6 +1,7 @@
 # Poodle Farm
 
-A responsive HTML5 farm-breeding game prototype with a Node.js backend.
+A responsive, low-poly 3D HTML5 farm game with an animated farmer, a roaming
+poodle, and a Node.js backend.
 
 ## Requirements
 
@@ -17,6 +18,9 @@ npm start
 
 Open <http://localhost:3000>. Each browser receives an anonymous farm session.
 The v0.1 store is in memory, so farms reset when the server restarts.
+
+For live client development, run `npm run dev`. Vite serves the Babylon scene
+on port 3000 and proxies API requests to Express on port 3001.
 
 ## Development
 
@@ -37,20 +41,31 @@ Useful commands:
 - `npm run test:coverage` enforces coverage thresholds.
 - `npm run lint` and `npm run format:check` validate source style.
 - `npm run build` creates a deployable `dist/` directory.
+- `npm run build:client` builds only the browser application.
 - `npm run validate:skills` validates project Codex skills.
 - `npm run validate:workflows` performs structural workflow checks.
 - `bash scripts/run-actionlint.sh` downloads a checksum-pinned actionlint binary and performs full GitHub Actions validation.
 
 ## Game loop
 
-1. Spend 10 coins to plant three crops.
-2. Process one crop into two feed.
-3. Spend one feed to breed a hybrid when two animals are present.
-4. Sell a non-foundation creature for 40 coins.
+1. Tap or click the meadow to walk around the isometric farm.
+2. Tap ripe corn to harvest it; the plant disappears until its plot is replanted.
+3. Spend 10 coins to drop up to three new plants, then wait for them to grow.
+4. Make feed from a ripe plant, removing it and creating two feed portions.
+5. Feed tiny Poppy to grow her by three months, watch her eat before doing a
+   two-leg jumping dance, and collect her occasional poop. Unfed poodles
+   eventually sleep and become visibly angry when they are super hungry.
+6. Collect poop for one manure and 5 coins, then use the manure on growing corn
+   to reduce the remaining growth time.
+7. Select Apricot, White, or Chocolate newborns in the puppy market, then grow
+   two different breeds to one year and drag them together for a random litter.
+8. Select and sell a grown poodle for its higher adult value, then use those
+   coins to welcome another tiny market puppy.
 
 ## Repository guide
 
-- `public/` contains the browser application and is the frontend source of truth.
+- `public/` contains the Babylon scene, pathfinding, HTML HUD, and styles and is
+  the frontend source of truth.
 - `src/game/` contains pure gameplay rules.
 - `src/server/` contains HTTP and session-state concerns.
 - `src/content/` contains the animal catalog.

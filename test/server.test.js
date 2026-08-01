@@ -46,8 +46,8 @@ test("state endpoint creates a secure-by-default anonymous session", async (t) =
   assert.ok(Array.isArray(payload.catalog));
 });
 
-test("plant action returns exact state and preserves the same session", async (t) => {
-  const baseUrl = await serve(t);
+test("plant action starts timed crops and preserves the same session", async (t) => {
+  const baseUrl = await serve(t, { nowFactory: () => 1_000 });
   const initial = await fetch(`${baseUrl}/api/farm/state`);
   const cookie = sessionCookie(initial);
   const response = await fetch(`${baseUrl}/api/farm/actions`, {
@@ -59,7 +59,28 @@ test("plant action returns exact state and preserves the same session", async (t
 
   assert.equal(response.status, 200);
   assert.equal(payload.state.coins, 130);
-  assert.equal(payload.state.crops, 7);
+  assert.equal(payload.state.crops, 0);
+  assert.equal(payload.state.plots[6].status, "growing");
+  assert.equal(payload.state.plots[6].readyAt, 31_000);
+});
+
+test("feed action consumes one portion for Poppy", async (t) => {
+  const baseUrl = await serve(t);
+  const initial = await fetch(`${baseUrl}/api/farm/state`);
+  const response = await fetch(`${baseUrl}/api/farm/actions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: sessionCookie(initial),
+    },
+    body: JSON.stringify({ action: "feed", animalId: "poppy" }),
+  });
+  const payload = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(payload.state.feed, 1);
+  assert.equal(payload.state.animals[0].ageMonths, 3);
+  assert.match(payload.state.log[0], /Poppy/);
 });
 
 test("browser sessions cannot read or mutate each other", async (t) => {
@@ -89,6 +110,33 @@ test("browser sessions cannot read or mutate each other", async (t) => {
   assert.equal((await secondState.json()).state.coins, 140);
 });
 
+test("purchase and parent-aware breeding payloads are validated", async (t) => {
+  let nextId = 0;
+  const store = createMemoryFarmStore();
+  const baseUrl = await serve(t, {
+    store,
+    animalIdFactory: () => `animal-${++nextId}`,
+    random: () => 0,
+  });
+  const initial = await fetch(`${baseUrl}/api/farm/state`);
+  const cookie = sessionCookie(initial);
+  const bought = await fetch(`${baseUrl}/api/farm/actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ action: "buy", breedId: "apricot-poodle" }),
+  });
+  assert.equal(bought.status, 200);
+  assert.equal((await bought.json()).state.animals.length, 2);
+
+  const malformedParents = await fetch(`${baseUrl}/api/farm/actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ action: "breed", parentIds: ["poppy"] }),
+  });
+  assert.equal(malformedParents.status, 400);
+  assert.equal((await malformedParents.json()).error.code, "invalid_action");
+});
+
 test("action endpoint validates media type, body shape, and game rules", async (t) => {
   const baseUrl = await serve(t, { store: createMemoryFarmStore() });
   const wrongType = await fetch(`${baseUrl}/api/farm/actions`, {
@@ -112,10 +160,10 @@ test("action endpoint validates media type, body shape, and game rules", async (
       "Content-Type": "application/json",
       Cookie: sessionCookie(initial),
     },
-    body: JSON.stringify({ action: "sell" }),
+    body: JSON.stringify({ action: "sell", animalId: "poppy" }),
   });
   assert.equal(conflict.status, 409);
-  assert.equal((await conflict.json()).error.code, "no_sellable_animals");
+  assert.equal((await conflict.json()).error.code, "animal_too_young_to_sell");
 });
 
 test("malformed JSON and unknown API routes return JSON errors", async (t) => {

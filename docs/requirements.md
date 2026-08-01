@@ -2,25 +2,65 @@
 
 ## Product scope
 
-Poodle Farm is a family-friendly, single-player browser prototype. A player can
-plant crops, process feed, breed hybrids, sell non-foundation creatures, and
-review the eight most recent farm events.
+Poodle Farm is a family-friendly, single-player 3D browser prototype. A player
+can explore an isometric farm, care for a roaming poodle, plant crops, process
+feed, breed hybrids, sell non-foundation creatures, and review the eight most
+recent farm events.
 
 ## Functional requirements
 
-- A new farm starts with 140 coins, four crops, two feed, and two foundation
-  poodles.
-- Planting costs 10 coins and produces three crops. It is rejected when fewer
-  than 10 coins are available.
-- Processing consumes one crop and produces two feed. It is rejected when no
-  crops are available.
-- Breeding consumes one feed and requires at least two animals. It creates one
-  uniquely identified rare hybrid.
-- Selling requires more than two animals, removes the newest non-foundation
-  creature, and adds 40 coins. Foundation animals cannot be sold.
+- A new farm starts with 140 coins, two feed portions, six ripe corn plants,
+  and Poppy as a newborn Toy Poodle.
+- Tapping or clicking ripe corn harvests one cob into inventory and removes the
+  plant from its plot.
+- Planting costs 10 coins, fills up to three empty plots, and takes 30 seconds
+  to mature. It is rejected when no plot is empty or fewer than 10 coins are
+  available.
+- Making feed removes one ripe corn plant directly and produces two puppy feed
+  portions. A previously harvested cob is used only when no ripe plant remains.
+- Feeding consumes one feed and adds three months to the selected poodle's age.
+  Food reaches the bowl first, the poodle visibly eats, and then it celebrates
+  with a two-leg stand and jumping dance. Every second meal produces one
+  collectible poop pile.
+- A poodle enters a sleeping state after 45 seconds without food and a silent,
+  angry super-hungry state after 90 seconds. Feeding resets the hunger timer.
+- Poodles younger than 12 months are puppies and cannot breed. Their 3D scale
+  grows progressively with their age.
+- The puppy market offers selectable Apricot, White, and Chocolate Poodle
+  newborns for 120, 145, and 170 coins. Only one of each market breed can live
+  on the farm at a time.
+- Breeding requires two distinct adult poodles from different breeds, selected
+  by dragging one onto the other. It consumes one feed and creates a random
+  litter of one to three newborn hybrid puppies.
+- Each hybrid independently inherits the first parent's color, the second
+  parent's color, or a visible two-color coat. White and Chocolate parents can,
+  for example, have white, chocolate, or brown-and-white babies.
+- Collecting poop creates one manure and earns 5 coins. Applying the manure to
+  an unfertilized growing corn plot reduces its remaining grow time to 35
+  percent.
+- A selected poodle can be sold once it is 12 months old, provided at least one
+  poodle remains. Adult values range from 150 to 210 coins and exceed newborn
+  prices so care and growth unlock another market breed.
 - Unknown or malformed actions do not modify farm state.
 - The farm log retains at most eight entries.
 - Each browser session has an isolated farm.
+- The browser renders a fixed-angle, low-poly 3D farm with an animated farmer
+  and a black-and-silver poodle inspired by the project reference photo.
+- Tapping or clicking visible ground moves the farmer along a valid path to the
+  nearest walkable position. Arrow and WASD keys provide equivalent movement.
+- The farmer routes around buildings, fences, crop beds, water, and machines.
+- Farmer navigation does not step backward toward its starting grid cell, and
+  poodles maintain collision separation from the farmer.
+- Every poodle alternates between wandering, sitting, sniffing, eating, and
+  happy states. They may roam the yard but cannot enter the fenced garden.
+- Tapping a poodle selects it for feeding. Dragging two poodles together
+  requests breeding; a semantic farm-book control provides a keyboard
+  alternative for eligible adults.
+- The top-left message cards and the yellow feed-mill ring are not rendered.
+- Planting visibly drops and grows a new crop. Processing visibly collects corn
+  into the farmer's back basket, and feeding carries it to Poppy.
+- Movement and camera position are presentation state and are not persisted in
+  version 0.1.
 
 ## Quality requirements
 
@@ -29,6 +69,11 @@ review the eight most recent farm events.
   and Edge, including viewports from 320 CSS pixels wide.
 - Provide keyboard, pointer, and touch access without disabling browser zoom.
 - Meet WCAG 2.2 AA for core flows, subject to automated and manual verification.
+- Keep the resource HUD and farm actions available as semantic HTML above the
+  canvas, including when WebGL initialization fails.
+- Target 30 frames per second on a representative mid-range mobile device and
+  60 frames per second on desktop, using a maximum render pixel ratio of 1.5.
+- Keep the primary production JavaScript chunk below 300 KB gzip for v0.1.
 - Return JSON for all API success and failure responses.
 - Keep secrets out of source, logs, generated patches, and workflow artifacts.
 - Require review before merging machine-generated changes.
@@ -44,6 +89,8 @@ v0.1 and require a selected persistence provider and privacy review.
 
 - `npm run check` passes.
 - `npm run test:e2e` passes in Chromium.
+- Desktop and mobile checks cover canvas startup, pointer and keyboard movement,
+  dog garden exclusion, farm actions, and automated accessibility scanning.
 - The container builds and `/api/health` passes a smoke check.
 - Security-sensitive changes receive maintainer review.
 - User-visible and operational changes are documented.

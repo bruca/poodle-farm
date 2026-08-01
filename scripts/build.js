@@ -5,15 +5,17 @@ const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "..");
 const outputDirectory = path.join(projectRoot, "dist");
+const intermediateDirectory = path.join(projectRoot, ".build");
 
 function clean() {
   fs.rmSync(outputDirectory, { force: true, recursive: true });
+  fs.rmSync(intermediateDirectory, { force: true, recursive: true });
 }
 
-function copy(relativePath) {
+function copy(relativePath, destination = relativePath) {
   fs.cpSync(
     path.join(projectRoot, relativePath),
-    path.join(outputDirectory, relativePath),
+    path.join(outputDirectory, destination),
     {
       recursive: true,
     },
@@ -34,13 +36,19 @@ function commitSha() {
 
 clean();
 if (process.argv.includes("--clean")) {
-  console.log("Removed dist directory.");
+  console.log("Removed generated build directories.");
   process.exit(0);
 }
 
+execFileSync(
+  process.execPath,
+  [path.join(projectRoot, "node_modules", "vite", "bin", "vite.js"), "build"],
+  { cwd: projectRoot, stdio: "inherit" },
+);
+
 fs.mkdirSync(outputDirectory, { recursive: true });
+copy(".build/client", "public");
 for (const entry of [
-  "public",
   "src",
   "server.js",
   "package.json",

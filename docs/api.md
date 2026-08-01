@@ -23,8 +23,20 @@ anonymous farm and sets `poodle_session` when no valid session cookie exists.
 
 ## `POST /api/farm/actions`
 
-Accepts exactly one JSON object with an `action` property. Supported values are
-`plant`, `process`, `breed`, and `sell`.
+Accepts one validated JSON object. Supported payloads are:
+
+- `{ "action": "plant" }`
+- `{ "action": "harvest", "plotId": "plot-1" }`
+- `{ "action": "fertilize", "plotId": "plot-7" }`
+- `{ "action": "process" }`
+- `{ "action": "feed", "animalId": "poppy" }`
+- `{ "action": "collectPoop" }`
+- `{ "action": "buy", "breedId": "apricot-poodle" }`
+- `{ "action": "breed", "parentIds": ["poppy", "another-id"] }`
+- `{ "action": "sell", "animalId": "grown-poodle-id" }`
+
+Unknown properties, malformed identifiers, and invalid parent arrays are
+rejected before reaching game logic.
 
 - `200`: action applied; returns updated `state` and `catalog`.
 - `400`: missing, malformed, or unsupported action.
@@ -34,3 +46,7 @@ Accepts exactly one JSON object with an `action` property. Supported values are
 
 API routes that do not exist return a JSON `404`; browser routes return the
 application shell.
+
+Farmer coordinates, camera position, animation state, drag state, and poodle
+wander targets are local presentation state. Poodle age, breed, parentage, crop
+plot timers, loose poop, and manure inventory are session farm state.
