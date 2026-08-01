@@ -27,6 +27,17 @@ for (const file of workflowFiles) {
     const usesCodeql = job.steps?.some((step) =>
       step.uses?.startsWith("github/codeql-action/"),
     );
+    const usesConfigurePages = job.steps?.some((step) =>
+      step.uses?.startsWith("actions/configure-pages@"),
+    );
+    if (usesConfigurePages) {
+      const permissions = job.permissions ?? workflow.permissions;
+      if (permissions?.contents !== "read" || permissions?.pages !== "read") {
+        throw new Error(
+          `${file}:${jobName} must grant contents: read and pages: read to configure Pages.`,
+        );
+      }
+    }
     if (usesCodeql) {
       if (job.if !== "vars.POODLE_CODEQL_ENABLED == 'true'") {
         throw new Error(

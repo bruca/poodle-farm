@@ -35,6 +35,12 @@ The Pages workflow verifies the project and publishes `.build/client` whenever
 **GitHub Actions**. The Vite output uses relative URLs, so both user sites and
 project sites work without a repository-specific base path.
 
+The build job has read-only Pages access so `configure-pages` can inspect that
+setting. It deliberately does not use the action's automatic `enablement`
+option because enabling a Pages site requires a separate privileged token;
+configure the publishing source in repository settings instead, then rerun the
+workflow.
+
 GitHub Pages has no JSON API. The first missing state request automatically
 selects localStorage mode, and the status message confirms that the farm is
 saved on the current device. Clearing browser site data resets that farm. Do
