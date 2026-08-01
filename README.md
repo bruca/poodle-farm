@@ -22,6 +22,14 @@ The v0.1 store is in memory, so farms reset when the server restarts.
 For live client development, run `npm run dev`. Vite serves the Babylon scene
 on port 3000 and proxies API requests to Express on port 3001.
 
+## Host free on GitHub Pages
+
+The same frontend automatically uses localStorage when `/api/farm/state` does
+not exist. In the repository's **Settings → Pages**, choose **GitHub Actions** as
+the publishing source, then run the **Deploy GitHub Pages** workflow or push to
+`main`. The farm is saved only in that browser on that GitHub Pages origin;
+clearing site data removes it, and it does not synchronize across devices.
+
 ## Development
 
 ```bash

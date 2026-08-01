@@ -28,6 +28,11 @@ for (const file of workflowFiles) {
       step.uses?.startsWith("github/codeql-action/"),
     );
     if (usesCodeql) {
+      if (job.if !== "vars.POODLE_CODEQL_ENABLED == 'true'") {
+        throw new Error(
+          `${file}:${jobName} must require POODLE_CODEQL_ENABLED before running CodeQL.`,
+        );
+      }
       const permissions = job.permissions ?? workflow.permissions;
       const requiredPermissions = {
         actions: "read",

@@ -43,7 +43,9 @@ recent farm events.
   prices so care and growth unlock another market breed.
 - Unknown or malformed actions do not modify farm state.
 - The farm log retains at most eight entries.
-- Each browser session has an isolated farm.
+- When the JSON API is available, each browser session has an isolated remote
+  farm. If the API endpoint is missing or unreachable, the browser switches to
+  a versioned localStorage save scoped to that browser and site origin.
 - The browser renders a fixed-angle, low-poly 3D farm with an animated farmer
   and a black-and-silver poodle inspired by the project reference photo.
 - Tapping or clicking visible ground moves the farmer along a valid path to the
@@ -80,15 +82,22 @@ recent farm events.
 
 ## Storage and identity
 
-Version 0.1 uses a random, HTTP-only, same-site session cookie and an in-memory
-store. State is intentionally ephemeral and resets on server restart. Durable
-accounts, cloud saves, synchronization, and data deletion workflows are outside
-v0.1 and require a selected persistence provider and privacy review.
+In server mode, version 0.1 uses a random, HTTP-only, same-site session cookie
+and an in-memory store. Server state resets on restart. If the state endpoint is
+absent or cannot be reached, the same build falls back for that page session to
+a validated, versioned `poodle-farm.save.v1` localStorage record. Local state
+persists across reloads and static-site deployments but is limited to one
+browser and origin; clearing site data deletes it. Invalid local data is reset
+instead of being applied. A real API error such as `503` remains visible and
+does not silently replace the remote farm. Accounts, cloud synchronization, and
+cross-device saves still require a durable backend and privacy review.
 
 ## Release acceptance
 
 - `npm run check` passes.
 - `npm run test:e2e` passes in Chromium.
+- The GitHub Pages artifact uses relative asset paths and operates without an
+  API through the browser-save fallback.
 - Desktop and mobile checks cover canvas startup, pointer and keyboard movement,
   dog garden exclusion, farm actions, and automated accessibility scanning.
 - The container builds and `/api/health` passes a smoke check.

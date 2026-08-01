@@ -317,6 +317,56 @@ test("API failure reveals the farm scene and a recoverable error state", async (
   await expect(page.getByRole("button", { name: "Plant corn" })).toBeDisabled();
 });
 
+test("a missing API falls back to a persistent browser save", async ({
+  page,
+}) => {
+  let apiRequests = 0;
+  await page.route("**/api/farm/**", (route) => {
+    apiRequests += 1;
+    return route.fulfill({ status: 404, body: "Not found" });
+  });
+  await page.goto("/");
+  const canvas = page.locator("#game-canvas");
+  await expect(canvas).toHaveAttribute("data-game-ready", "true");
+  await expect(canvas).toHaveAttribute("data-save-mode", "local");
+  await expect(page.locator("#status-message")).toHaveText(
+    "Farm ready — saved on this device.",
+  );
+
+  const crop = await canvasPoint(canvas, "data-ready-crop-screen-position");
+  await page.mouse.click(crop.x, crop.y);
+  await expect(page.locator("#crops")).toHaveText("1");
+  expect(apiRequests).toBe(1);
+
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-save-mode", "local");
+  await expect(page.locator("#crops")).toHaveText("1");
+  expect(apiRequests).toBe(2);
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("poodle-farm.save.v1")),
+    )
+    .not.toBeNull();
+});
+
+test("an unreadable browser save recovers to a fresh farm", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("poodle-farm.save.v1", "not-json"),
+  );
+  await page.route("**/api/farm/**", (route) =>
+    route.fulfill({ status: 404, body: "Not found" }),
+  );
+  await page.goto("/");
+
+  await expect(page.locator("#status-message")).toHaveText(
+    "Farm ready — an unreadable device save was reset.",
+  );
+  await expect(page.locator("#coins")).toHaveText("140");
+  await expect(page.locator(".animal-card")).toHaveCount(1);
+});
+
 test("core page has no automatically detectable accessibility violations", async ({
   page,
 }) => {

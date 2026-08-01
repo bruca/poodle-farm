@@ -50,3 +50,11 @@ application shell.
 Farmer coordinates, camera position, animation state, drag state, and poodle
 wander targets are local presentation state. Poodle age, breed, parentage, crop
 plot timers, loose poop, and manure inventory are session farm state.
+
+## Static hosting fallback
+
+The browser first requests `api/farm/state` relative to the deployed page. A
+missing endpoint (`404` or `405`) or a network failure selects local mode for
+the current page session. Local actions reuse `src/game/farmLogic.js` and save a
+validated, versioned state record in localStorage. Other HTTP errors remain
+visible so a temporary server incident cannot silently replace a remote farm.

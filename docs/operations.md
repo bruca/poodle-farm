@@ -28,11 +28,39 @@ The release workflow publishes version tags to GitHub Container Registry. Set
 the repository package visibility deliberately and protect the `production`
 GitHub environment before the first release.
 
+### GitHub Pages
+
+The Pages workflow verifies the project and publishes `.build/client` whenever
+`main` changes. In repository **Settings → Pages**, set the publishing source to
+**GitHub Actions**. The Vite output uses relative URLs, so both user sites and
+project sites work without a repository-specific base path.
+
+GitHub Pages has no JSON API. The first missing state request automatically
+selects localStorage mode, and the status message confirms that the farm is
+saved on the current device. Clearing browser site data resets that farm. Do
+not describe this mode as an account, cloud save, backup, or cross-device sync.
+
 ## Repository settings
 
 Require the CI and browser checks on `main`, require one approving review,
 dismiss stale approvals, prevent force pushes, enable secret scanning and push
 protection, and restrict creation of the `agent-approved` label to maintainers.
+Set Pages publishing to GitHub Actions and protect the `github-pages`
+environment if deployments require approval.
+
+### CodeQL availability
+
+The CodeQL job is opt-in because GitHub rejects code-scanning uploads from a
+private or internal repository that does not have GitHub Code Security enabled.
+The ordinary CI workflow still runs dependency auditing and dependency review
+without CodeQL.
+
+To enable CodeQL, first enable **Settings → Advanced Security → Code
+Security** for the repository. Then create the repository Actions variable
+`POODLE_CODEQL_ENABLED` with the exact value `true` under **Settings → Secrets
+and variables → Actions → Variables**. Do not set the variable when Code
+Security is unavailable: the CodeQL failure should remain visible if the
+repository is opted in but misconfigured.
 
 ## Incident and rollback
 

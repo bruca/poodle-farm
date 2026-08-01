@@ -1,3 +1,4 @@
+import { createFarmClient } from "./game/farmClient.mjs";
 import { createFarmGame } from "./game/farmScene.js";
 
 const refs = {
@@ -36,28 +37,7 @@ let farmLoaded = false;
 let farmSettled = false;
 let sceneLoaded = false;
 let game;
-
-class ApiError extends Error {
-  constructor(message, code, status) {
-    super(message);
-    this.name = "ApiError";
-    this.code = code;
-    this.status = status;
-  }
-}
-
-async function requestJson(url, options) {
-  const response = await fetch(url, options);
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new ApiError(
-      payload?.error?.message || "The farm could not complete that request.",
-      payload?.error?.code || "request_failed",
-      response.status,
-    );
-  }
-  return payload;
-}
+const farmClient = createFarmClient();
 
 function setStatus(message, kind = "info") {
   refs.status.textContent = message;
@@ -325,16 +305,24 @@ async function loadState() {
   setStatus("Loading your farm…");
   refs.loadingDetail.textContent = "Fetching your poodle family";
   try {
-    const payload = await requestJson("/api/farm/state");
+    const payload = await farmClient.load();
     state = payload.state;
     catalog = payload.catalog;
+    refs.canvas.dataset.saveMode = payload.mode;
     if (!selectedMarketBreed()) {
       selectedMarketBreedId = marketBreeds()[0]?.id || "";
     }
     selectedAnimalId = state.animals[0]?.id || "";
     farmLoaded = true;
     game?.syncFarmState(state);
-    setStatus("Farm ready.", "success");
+    setStatus(
+      payload.mode === "local"
+        ? payload.recovered
+          ? "Farm ready — an unreadable device save was reset."
+          : "Farm ready — saved on this device."
+        : "Farm ready.",
+      "success",
+    );
     render();
   } catch (error) {
     setStatus(
@@ -358,13 +346,10 @@ async function performAction(action, details = {}) {
   setStatus("Working…");
   const previousState = state;
   try {
-    const payload = await requestJson("/api/farm/actions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(actionRequest(action, details)),
-    });
+    const payload = await farmClient.action(actionRequest(action, details));
     state = payload.state;
     catalog = payload.catalog;
+    refs.canvas.dataset.saveMode = payload.mode;
     const context = actionContext(action, previousState, details);
     if (!state.animals.some((animal) => animal.id === selectedAnimalId)) {
       selectedAnimalId = state.animals[0]?.id || "";

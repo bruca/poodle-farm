@@ -6,6 +6,7 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const apiPort = Number.parseInt(process.env.POODLE_API_PORT || "3001", 10);
 
 export default defineConfig({
+  base: "./",
   root: path.join(projectRoot, "public"),
   publicDir: false,
   build: {

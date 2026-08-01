@@ -18,6 +18,9 @@ concurrency:
 jobs:
   analyze:
     name: Analyze JavaScript
+    # GitHub rejects CodeQL uploads for private repositories without Code
+    # Security. Opt in only after the repository feature is enabled.
+    if: vars.POODLE_CODEQL_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
