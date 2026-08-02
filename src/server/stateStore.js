@@ -8,7 +8,7 @@ class InMemoryFarmStore {
 
   get(sessionId) {
     if (!this.farms.has(sessionId)) {
-      this.farms.set(sessionId, this.stateFactory());
+      this.farms.set(sessionId, this.stateFactory(sessionId));
     }
     return structuredClone(this.farms.get(sessionId));
   }

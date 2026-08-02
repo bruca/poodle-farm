@@ -1,7 +1,9 @@
-# Poodle Farm
+# Poodle Games
 
-A responsive, low-poly 3D HTML5 farm game with an animated farmer, a roaming
-poodle, and a Node.js backend.
+A responsive 3D HTML5 game platform with two playable packs: the original
+Poodle Farm and the fast stock-cook-serve-upgrade loop in Poppy's Pizza. Both
+use Babylon.js, pure JavaScript rules, a Node.js API, and an automatic
+localStorage fallback for static hosting.
 
 ## Requirements
 
@@ -16,15 +18,17 @@ npm ci
 npm start
 ```
 
-Open <http://localhost:3000>. Each browser receives an anonymous farm session.
-The v0.1 store is in memory, so farms reset when the server restarts.
+Open <http://localhost:3000>. Use the top-left game selector, or open the pizza
+pack directly at <http://localhost:3000/?game=pizza-shop>. Each browser receives
+an anonymous session with isolated state for every game. The server store is in
+memory, so games reset when the server restarts.
 
 For live client development, run `npm run dev`. Vite serves the Babylon scene
 on port 3000 and proxies API requests to Express on port 3001.
 
 ## Host free on GitHub Pages
 
-The same frontend automatically uses localStorage when `/api/farm/state` does
+The same frontend automatically uses game-scoped localStorage when its API does
 not exist. In the repository's **Settings → Pages**, choose **GitHub Actions** as
 the publishing source, then run the **Deploy GitHub Pages** workflow or push to
 `main`. The farm is saved only in that browser on that GitHub Pages origin;
@@ -54,7 +58,7 @@ Useful commands:
 - `npm run validate:workflows` performs structural workflow checks.
 - `bash scripts/run-actionlint.sh` downloads a checksum-pinned actionlint binary and performs full GitHub Actions validation.
 
-## Game loop
+## Poodle Farm loop
 
 1. Tap or click the meadow to walk around the isometric farm.
 2. Tap ripe corn to harvest it; the plant disappears until its plot is replanted.
@@ -70,13 +74,25 @@ Useful commands:
 8. Select and sell a grown poodle for its higher adult value, then use those
    coins to welcome another tiny market puppy.
 
+## Poppy's Pizza loop
+
+1. Walk to the pantry and collect matched dough, tomato, and cheese sets.
+2. Make pizzas at the blue preparation counter and carry the stack to the oven.
+3. Bake, serve waiting guests, and collect the cash from the register.
+4. Upgrade pantry capacity, oven speed/capacity, and menu value.
+5. Hire chefs to automate preparation and baking while you serve customers.
+
+Pizza School teaches this entire loop through six large actions. Clicking a 3D
+station and using the semantic action dock produce the same game intents.
+
 ## Repository guide
 
-- `public/` contains the Babylon scene, pathfinding, HTML HUD, and styles and is
-  the frontend source of truth.
-- `src/game/` contains pure gameplay rules.
+- `public/` contains the Babylon scenes, shared browser engine, HTML HUD, and
+  styles and is the frontend source of truth.
+- `src/engine/` contains the reusable game-pack contract.
+- `src/game/` contains pure gameplay rules and the registered runtime map.
 - `src/server/` contains HTTP and session-state concerns.
-- `src/content/` contains the animal catalog.
+- `src/content/` contains game manifests and the animal catalog.
 - `test/` contains unit, API, automation, and browser tests.
 - `.agents/skills/` contains discoverable project skills for Codex.
 - `docs/` contains requirements, architecture, API, and operations guidance.

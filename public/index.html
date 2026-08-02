@@ -14,7 +14,7 @@
   <body>
     <a class="skip-link" href="#farm-actions">Skip to farm actions</a>
 
-    <main class="game-shell">
+    <main id="farm-game" class="game-shell">
       <canvas
         id="game-canvas"
         tabindex="0"
@@ -25,6 +25,13 @@
         Your browser needs WebGL to display the interactive farm.
       </canvas>
       <div class="scene-vignette" aria-hidden="true"></div>
+
+      <nav class="game-picker" aria-label="Choose a game">
+        <a class="is-current" href="./?game=poodle-farm" aria-current="page"
+          >🐩 Farm</a
+        >
+        <a href="./?game=pizza-shop">🍕 Pizza</a>
+      </nav>
 
       <div id="loading-screen" class="loading-screen" role="status">
         <div class="loading-mark" aria-hidden="true">🐾</div>
@@ -94,6 +101,38 @@
         </div>
       </details>
 
+      <section
+        id="first-day-quest"
+        class="first-day-quest"
+        aria-labelledby="first-day-title"
+        hidden
+      >
+        <span class="quest-avatar" aria-hidden="true">🐩</span>
+        <div class="quest-copy">
+          <span id="first-day-progress" class="quest-progress"></span>
+          <h2 id="first-day-title"></h2>
+          <p id="first-day-copy"></p>
+        </div>
+        <button
+          id="first-day-action"
+          class="quest-action"
+          type="button"
+        ></button>
+        <button
+          id="first-day-skip"
+          class="quest-skip"
+          type="button"
+          aria-label="Skip the First Day guide"
+        >
+          Skip
+        </button>
+      </section>
+
+      <div id="world-hint" class="world-hint" aria-hidden="true" hidden>
+        <span>👇</span>
+        <strong>Tap this corn!</strong>
+      </div>
+
       <p
         id="status-message"
         class="status-toast"
@@ -148,6 +187,250 @@
             <strong>Sell poodle</strong>
             <small>Select an adult</small>
           </span>
+        </button>
+      </section>
+    </main>
+
+    <main id="pizza-game" class="game-shell pizza-shell" hidden>
+      <canvas
+        id="pizza-canvas"
+        tabindex="0"
+        role="application"
+        aria-label="Interactive 3D pizza restaurant"
+        aria-describedby="pizza-instructions"
+      >
+        Your browser needs WebGL to display the interactive restaurant.
+      </canvas>
+      <div class="pizza-sunlight" aria-hidden="true"></div>
+
+      <div
+        id="pizza-loading"
+        class="loading-screen pizza-loading"
+        role="status"
+      >
+        <div class="loading-mark" aria-hidden="true">🍕</div>
+        <strong>Opening Poppy's Pizza…</strong>
+        <span id="pizza-loading-detail">Warming the oven</span>
+      </div>
+
+      <nav class="game-picker pizza-picker" aria-label="Choose a game">
+        <a href="./?game=poodle-farm">🐩 Farm</a>
+        <a class="is-current" href="./?game=pizza-shop" aria-current="page"
+          >🍕 Pizza</a
+        >
+      </nav>
+
+      <header class="top-hud pizza-hud">
+        <h1 class="sr-only">Poppy's Pizza</h1>
+        <p id="pizza-instructions" class="sr-only">
+          Tap the floor to walk. Tap each colorful station or use the large
+          action buttons to collect supplies, make a pizza, bake it, serve a
+          guest, and collect the register cash.
+        </p>
+        <div class="pizza-logo-card" aria-hidden="true">
+          <span>POPPY'S</span>
+          <strong>PIZZA</strong>
+        </div>
+        <dl
+          class="resource-bar pizza-resources"
+          aria-label="Restaurant resources"
+        >
+          <div class="resource-pill resource-coins">
+            <dt><span aria-hidden="true">🪙</span> Coins</dt>
+            <dd id="pizza-coins">0</dd>
+          </div>
+          <div class="resource-pill pizza-supplies-pill">
+            <dt><span aria-hidden="true">🧺</span> Sets</dt>
+            <dd id="pizza-ingredients">0</dd>
+          </div>
+          <div class="resource-pill pizza-ready-pill">
+            <dt><span aria-hidden="true">🍕</span> Ready</dt>
+            <dd id="pizza-ready">0</dd>
+          </div>
+          <div class="resource-pill pizza-guests-pill">
+            <dt><span aria-hidden="true">🙂</span> Guests</dt>
+            <dd id="pizza-customers">0</dd>
+          </div>
+        </dl>
+      </header>
+
+      <button
+        id="pizza-center-player"
+        class="floating-control center-player pizza-center-player"
+        type="button"
+        aria-label="Center camera on pizza chef"
+        title="Center camera on pizza chef"
+      >
+        <span aria-hidden="true">⌖</span>
+      </button>
+
+      <details id="pizza-book" class="farm-book pizza-book">
+        <summary>
+          <span aria-hidden="true">🏪</span>
+          My restaurant
+          <span id="pizza-level" class="count-badge">1</span>
+        </summary>
+        <div class="farm-book-body pizza-book-body">
+          <section aria-labelledby="pizza-kitchen-title">
+            <h2 id="pizza-kitchen-title">Kitchen</h2>
+            <dl class="pizza-stats">
+              <div>
+                <dt>Dough</dt>
+                <dd id="pizza-dough">0</dd>
+              </div>
+              <div>
+                <dt>Tomato</dt>
+                <dd id="pizza-tomato">0</dd>
+              </div>
+              <div>
+                <dt>Cheese</dt>
+                <dd id="pizza-cheese">0</dd>
+              </div>
+              <div>
+                <dt>Made</dt>
+                <dd id="pizza-prepared">0</dd>
+              </div>
+              <div>
+                <dt>In oven</dt>
+                <dd id="pizza-baking">0</dd>
+              </div>
+              <div>
+                <dt>Register</dt>
+                <dd id="pizza-tips">0</dd>
+              </div>
+              <div>
+                <dt>Served</dt>
+                <dd id="pizza-served">0</dd>
+              </div>
+              <div>
+                <dt>Chefs</dt>
+                <dd id="pizza-workers">0</dd>
+              </div>
+            </dl>
+          </section>
+          <section aria-labelledby="pizza-upgrades-title">
+            <h2 id="pizza-upgrades-title">Grow the shop</h2>
+            <p class="market-help">
+              Upgrades make every round faster or more valuable.
+            </p>
+            <div class="pizza-upgrade-list">
+              <button data-pizza-upgrade="storage" type="button">
+                <span aria-hidden="true">🧺</span>
+                <span><strong>Bigger pantry</strong><small></small></span>
+              </button>
+              <button data-pizza-upgrade="oven" type="button">
+                <span aria-hidden="true">🔥</span>
+                <span><strong>Faster oven</strong><small></small></span>
+              </button>
+              <button data-pizza-upgrade="price" type="button">
+                <span aria-hidden="true">📋</span>
+                <span><strong>Better menu</strong><small></small></span>
+              </button>
+              <button data-pizza-action="hire" type="button">
+                <span aria-hidden="true">🧑‍🍳</span>
+                <span><strong>Hire a chef</strong><small></small></span>
+              </button>
+            </div>
+          </section>
+          <section aria-labelledby="pizza-log-title">
+            <h2 id="pizza-log-title">Happy moments</h2>
+            <ul id="pizza-log" class="farm-log"></ul>
+          </section>
+        </div>
+      </details>
+
+      <section
+        id="pizza-mission"
+        class="first-day-quest pizza-mission"
+        aria-labelledby="pizza-mission-title"
+        hidden
+      >
+        <span class="quest-avatar pizza-quest-avatar" aria-hidden="true"
+          >👩‍🍳</span
+        >
+        <div class="quest-copy">
+          <span id="pizza-mission-progress" class="quest-progress"></span>
+          <h2 id="pizza-mission-title"></h2>
+          <p id="pizza-mission-copy"></p>
+        </div>
+        <button
+          id="pizza-mission-action"
+          class="quest-action"
+          type="button"
+        ></button>
+        <button
+          id="pizza-mission-skip"
+          class="quest-skip"
+          type="button"
+          aria-label="Skip the Pizza School guide"
+        >
+          Skip
+        </button>
+      </section>
+
+      <p
+        id="pizza-status"
+        class="status-toast pizza-status"
+        role="status"
+        aria-live="polite"
+      ></p>
+      <p
+        id="pizza-movement-status"
+        class="sr-only"
+        role="status"
+        aria-live="polite"
+      ></p>
+
+      <section
+        id="pizza-actions"
+        class="action-dock pizza-actions"
+        aria-labelledby="pizza-actions-title"
+        tabindex="-1"
+      >
+        <h2 id="pizza-actions-title" class="sr-only">Pizza shop actions</h2>
+        <button data-pizza-action="collect" data-station="supply" type="button">
+          <span class="action-icon" aria-hidden="true">🧺</span>
+          <span class="action-copy"
+            ><strong>Get supplies</strong><small>3 sets</small></span
+          >
+        </button>
+        <button data-pizza-action="prep" data-station="prep" type="button">
+          <span class="action-icon" aria-hidden="true">👩‍🍳</span>
+          <span class="action-copy"
+            ><strong>Make pizza</strong><small>1 set</small></span
+          >
+        </button>
+        <button data-pizza-action="bake" data-station="oven" type="button">
+          <span class="action-icon" aria-hidden="true">🔥</span>
+          <span class="action-copy"
+            ><strong>Bake pizza</strong><small>Quick oven</small></span
+          >
+        </button>
+        <button data-pizza-action="serve" data-station="serve" type="button">
+          <span class="action-icon" aria-hidden="true">🍕</span>
+          <span class="action-copy"
+            ><strong>Serve guest</strong><small>Earn cash</small></span
+          >
+        </button>
+        <button
+          data-pizza-action="collectTips"
+          data-station="register"
+          type="button"
+        >
+          <span class="action-icon" aria-hidden="true">💵</span>
+          <span class="action-copy"
+            ><strong>Collect cash</strong><small>At register</small></span
+          >
+        </button>
+        <button
+          data-pizza-action="openUpgrades"
+          data-station="upgrades"
+          type="button"
+        >
+          <span class="action-icon" aria-hidden="true">⬆️</span>
+          <span class="action-copy"
+            ><strong>Upgrade</strong><small>Grow shop</small></span
+          >
         </button>
       </section>
     </main>

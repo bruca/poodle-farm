@@ -187,3 +187,64 @@ test("browser routes serve the application shell", async (t) => {
   assert.equal(response.status, 200);
   assert.match(await response.text(), /<title>Poodle Farm<\/title>/);
 });
+
+test("game pack catalog exposes farm and pizza manifests", async (t) => {
+  const baseUrl = await serve(t);
+  const response = await fetch(`${baseUrl}/api/games`);
+  const payload = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    payload.games.map(({ id }) => id),
+    ["poodle-farm", "pizza-shop"],
+  );
+  assert.ok(
+    payload.games
+      .find(({ id }) => id === "pizza-shop")
+      .systems.some(({ id }) => id === "customers"),
+  );
+});
+
+test("generic pizza routes isolate state and run the service loop", async (t) => {
+  const baseUrl = await serve(t, {
+    entityIdFactory: () => "pizza-1",
+    nowFactory: () => 1_000,
+  });
+  const initial = await fetch(`${baseUrl}/api/games/pizza-shop/state`);
+  const cookie = sessionCookie(initial);
+  const act = (body) =>
+    fetch(`${baseUrl}/api/games/pizza-shop/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify(body),
+    });
+
+  assert.equal((await initial.json()).state.coins, 60);
+  assert.equal((await act({ action: "collect" })).status, 200);
+  assert.equal((await act({ action: "prep" })).status, 200);
+  const baked = await act({ action: "bake" });
+  const payload = await baked.json();
+  assert.equal(baked.status, 200);
+  assert.equal(payload.state.baking.length, 1);
+  assert.equal(payload.pack.id, "pizza-shop");
+
+  const farm = await fetch(`${baseUrl}/api/games/poodle-farm/state`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal((await farm.json()).state.coins, 140);
+});
+
+test("generic game routes reject unknown packs and malformed pizza actions", async (t) => {
+  const baseUrl = await serve(t);
+  const missing = await fetch(`${baseUrl}/api/games/not-a-game/state`);
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).error.code, "game_not_found");
+
+  const malformed = await fetch(`${baseUrl}/api/games/pizza-shop/actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "upgrade", upgradeId: "free-money" }),
+  });
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).error.code, "invalid_action");
+});

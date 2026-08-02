@@ -4,7 +4,9 @@ import "@babylonjs/core/Culling/ray.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.pure.js";
@@ -18,25 +20,25 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { DOG_ROAM_REGION, createFarmNavigator } from "./navigation.mjs";
 
 const COLORS = Object.freeze({
-  sky: "#b9e8f5",
-  grass: "#75b957",
-  grassDark: "#477e43",
-  soil: "#9b603d",
-  soilDark: "#6c412f",
-  path: "#efcf94",
-  wood: "#b96f43",
-  woodLight: "#edaa67",
+  sky: "#b9dce5",
+  grass: "#688f50",
+  grassDark: "#3f613b",
+  soil: "#806047",
+  soilDark: "#533d30",
+  path: "#d8c49f",
+  wood: "#9f6744",
+  woodLight: "#c99567",
   red: "#e94f4a",
   blue: "#3b8fd1",
   navy: "#243653",
   cream: "#fff1cf",
-  leaf: "#3f9f50",
-  leafLight: "#70c85b",
-  water: "#55b9d5",
-  blackFur: "#242735",
-  grayFur: "#697083",
-  silverFur: "#d6d1c8",
-  whiteFur: "#f5eee2",
+  leaf: "#3f7546",
+  leafLight: "#68925a",
+  water: "#5599a9",
+  blackFur: "#202328",
+  grayFur: "#686d70",
+  silverFur: "#c9c8c2",
+  whiteFur: "#eee9df",
   corn: "#f5bf38",
   cornLight: "#ffe06a",
 });
@@ -46,12 +48,78 @@ const DOG_ANGRY_AFTER_MS = 90_000;
 function makeMaterial(scene, name, color, options = {}) {
   const material = new StandardMaterial(name, scene);
   material.diffuseColor = Color3.FromHexString(color);
-  material.specularColor = Color3.Black();
+  material.specularColor = options.specular
+    ? Color3.FromHexString(options.specular)
+    : Color3.Black();
+  if (options.specularPower !== undefined) {
+    material.specularPower = options.specularPower;
+  }
+  if (options.roughness !== undefined) material.roughness = options.roughness;
+  if (options.ambient) {
+    material.ambientColor = Color3.FromHexString(options.ambient);
+  }
   if (options.emissive) {
     material.emissiveColor = Color3.FromHexString(options.emissive);
   }
   if (options.alpha !== undefined) material.alpha = options.alpha;
   return material;
+}
+
+function createSeededRandom(seed) {
+  let value = seed >>> 0;
+  return () => {
+    value = (value * 1_664_525 + 1_013_904_223) >>> 0;
+    return value / 4_294_967_296;
+  };
+}
+
+function createGrassTexture(scene) {
+  const size = 384;
+  const texture = new DynamicTexture(
+    "natural-meadow-texture",
+    { width: size, height: size },
+    scene,
+    true,
+  );
+  const context = texture.getContext();
+  const random = createSeededRandom(7_513);
+  context.fillStyle = COLORS.grass;
+  context.fillRect(0, 0, size, size);
+
+  const blades = ["#466b3f", "#557a45", "#789858", "#8aa466"];
+  context.lineCap = "round";
+  for (let index = 0; index < 1_350; index += 1) {
+    const x = random() * size;
+    const y = random() * size;
+    const length = 2 + random() * 7;
+    context.globalAlpha = 0.18 + random() * 0.3;
+    context.strokeStyle = blades[Math.floor(random() * blades.length)];
+    context.lineWidth = 0.65 + random() * 1.1;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + (random() - 0.5) * 3, y - length);
+    context.stroke();
+  }
+
+  for (let index = 0; index < 90; index += 1) {
+    context.globalAlpha = 0.08 + random() * 0.1;
+    context.fillStyle = index % 2 ? "#d0bc75" : "#315c39";
+    context.beginPath();
+    context.arc(
+      random() * size,
+      random() * size,
+      2 + random() * 8,
+      0,
+      Math.PI * 2,
+    );
+    context.fill();
+  }
+
+  context.globalAlpha = 1;
+  texture.update(false);
+  texture.uScale = 7;
+  texture.vScale = 5;
+  return texture;
 }
 
 function prepareMesh(mesh, material, position, scaling) {
@@ -184,183 +252,554 @@ function createTree(scene, position, scale, materials) {
   return root;
 }
 
+function addRoofShingleRows(scene, roof, materials, name) {
+  for (let index = 0; index < 7; index += 1) {
+    const row = createBox(
+      scene,
+      `${name}-shingle-row-${index}`,
+      new Vector3(0.055, 0.045, 4.58),
+      new Vector3(-1.08 + index * 0.36, 0.13, 0),
+      index % 2 ? materials.roofClay : materials.roofDark,
+    );
+    row.parent = roof;
+  }
+}
+
+function createFarmhouseWindow(scene, z, materials) {
+  createBox(
+    scene,
+    "farmhouse-window-trim",
+    new Vector3(0.16, 1.18, 1.18),
+    new Vector3(-6.28, 1.62, z),
+    materials.trim,
+  );
+  createBox(
+    scene,
+    "farmhouse-window-glass",
+    new Vector3(0.13, 0.89, 0.89),
+    new Vector3(-6.17, 1.62, z),
+    materials.windowGlow,
+  );
+  createBox(
+    scene,
+    "farmhouse-window-vertical",
+    new Vector3(0.08, 0.91, 0.065),
+    new Vector3(-6.08, 1.62, z),
+    materials.trim,
+  );
+  createBox(
+    scene,
+    "farmhouse-window-horizontal",
+    new Vector3(0.08, 0.065, 0.91),
+    new Vector3(-6.08, 1.62, z),
+    materials.trim,
+  );
+  for (const offset of [-0.65, 0.65]) {
+    createBox(
+      scene,
+      "farmhouse-shutter",
+      new Vector3(0.16, 1.02, 0.28),
+      new Vector3(-6.18, 1.62, z + offset),
+      materials.shutter,
+    );
+  }
+  createBox(
+    scene,
+    "farmhouse-flower-box",
+    new Vector3(0.32, 0.22, 1.04),
+    new Vector3(-6.02, 1.05, z),
+    materials.porchWood,
+  );
+  for (const [index, offset] of [-0.32, 0, 0.32].entries()) {
+    prepareMesh(
+      CreateSphere(
+        `farmhouse-window-flower-${index}`,
+        { diameter: 0.18, segments: 6 },
+        scene,
+      ),
+      index % 2 ? materials.cream : materials.red,
+      new Vector3(-5.98, 1.22, z + offset),
+    );
+  }
+}
+
 function createFarmhouse(scene, materials) {
   createBox(
     scene,
-    "farmhouse",
-    new Vector3(3.6, 2.7, 4.2),
-    new Vector3(-8.25, 1.35, 5),
-    materials.cream,
-  );
-  const leftRoof = createBox(
-    scene,
-    "roof-left",
-    new Vector3(2.65, 0.22, 4.65),
-    new Vector3(-9.05, 3.02, 5),
-    materials.red,
-  );
-  leftRoof.rotation.z = -0.55;
-  const rightRoof = createBox(
-    scene,
-    "roof-right",
-    new Vector3(2.65, 0.22, 4.65),
-    new Vector3(-7.45, 3.02, 5),
-    materials.red,
-  );
-  rightRoof.rotation.z = 0.55;
-  createBox(
-    scene,
-    "farmhouse-door",
-    new Vector3(0.85, 1.6, 0.12),
-    new Vector3(-6.39, 0.8, 4.6),
-    materials.navy,
+    "farmhouse-stone-foundation",
+    new Vector3(3.78, 0.52, 4.34),
+    new Vector3(-8.25, 0.26, 5),
+    materials.stoneDark,
   );
   createBox(
     scene,
-    "farmhouse-porch",
-    new Vector3(1.45, 0.18, 2.3),
-    new Vector3(-6.2, 0.1, 5),
-    materials.woodLight,
+    "farmhouse-walls",
+    new Vector3(3.6, 2.55, 4.2),
+    new Vector3(-8.25, 1.62, 5),
+    materials.farmWall,
   );
-  createBox(
-    scene,
-    "farmhouse-door-trim",
-    new Vector3(0.12, 1.85, 1.08),
-    new Vector3(-6.32, 0.93, 4.6),
-    materials.whiteFur,
-  );
-  createBox(
-    scene,
-    "farmhouse-door-front",
-    new Vector3(0.13, 1.55, 0.78),
-    new Vector3(-6.24, 0.82, 4.6),
-    materials.navy,
-  );
-  for (const z of [3.4, 6.4]) {
+
+  for (let index = 0; index < 10; index += 1) {
     createBox(
       scene,
-      "farmhouse-window-trim",
-      new Vector3(0.15, 1.12, 1.12),
-      new Vector3(-6.31, 1.65, z),
-      materials.whiteFur,
-    );
-    createBox(
-      scene,
-      "farmhouse-window",
-      new Vector3(0.13, 0.85, 0.85),
-      new Vector3(-6.22, 1.65, z),
-      materials.water,
-    );
-    createBox(
-      scene,
-      "window-crossbar",
-      new Vector3(0.16, 0.08, 0.88),
-      new Vector3(-6.13, 1.65, z),
-      materials.whiteFur,
+      `farmhouse-clapboard-${index}`,
+      new Vector3(0.07, 0.035, 4.08),
+      new Vector3(-6.41, 0.55 + index * 0.24, 5),
+      index % 2 ? materials.farmWall : materials.farmWallShadow,
     );
   }
-  createBox(
-    scene,
-    "chimney",
-    new Vector3(0.52, 1.35, 0.62),
-    new Vector3(-8.6, 3.42, 6.1),
-    materials.brick,
-  );
-}
 
-function createMarket(scene, materials) {
-  createBox(
-    scene,
-    "market-counter",
-    new Vector3(2.45, 0.95, 1.5),
-    new Vector3(-3.85, 0.48, 6),
-    materials.wood,
-  );
-  const awning = createBox(
-    scene,
-    "market-awning",
-    new Vector3(2.8, 0.18, 1.85),
-    new Vector3(-3.85, 2.1, 6),
-    materials.red,
-  );
-  awning.rotation.z = 0.04;
-  for (const x of [-4.9, -2.8]) {
+  for (let index = 0; index < 9; index += 1) {
     createBox(
       scene,
-      "market-post",
-      new Vector3(0.14, 1.8, 0.14),
-      new Vector3(x, 1.1, 6.45),
+      `farmhouse-foundation-stone-${index}`,
+      new Vector3(0.18, 0.3, 0.4),
+      new Vector3(-6.35, 0.2, 3.25 + index * 0.43),
+      index % 2 ? materials.stone : materials.stoneLight,
+    );
+  }
+
+  const leftRoof = createBox(
+    scene,
+    "farmhouse-roof-left",
+    new Vector3(2.75, 0.24, 4.72),
+    new Vector3(-9.08, 3.18, 5),
+    materials.roofClay,
+  );
+  leftRoof.rotation.z = -0.55;
+  addRoofShingleRows(scene, leftRoof, materials, "left-roof");
+  const rightRoof = createBox(
+    scene,
+    "farmhouse-roof-right",
+    new Vector3(2.75, 0.24, 4.72),
+    new Vector3(-7.42, 3.18, 5),
+    materials.roofClay,
+  );
+  rightRoof.rotation.z = 0.55;
+  addRoofShingleRows(scene, rightRoof, materials, "right-roof");
+  const ridge = prepareMesh(
+    CreateCylinder(
+      "farmhouse-roof-ridge",
+      { height: 4.78, diameter: 0.2, tessellation: 8 },
+      scene,
+    ),
+    materials.roofDark,
+    new Vector3(-8.25, 3.86, 5),
+  );
+  ridge.rotation.x = Math.PI / 2;
+
+  createBox(
+    scene,
+    "farmhouse-porch-floor",
+    new Vector3(1.55, 0.2, 2.75),
+    new Vector3(-5.95, 0.14, 5),
+    materials.porchWood,
+  );
+  for (let index = 0; index < 7; index += 1) {
+    createBox(
+      scene,
+      `farmhouse-porch-board-${index}`,
+      new Vector3(1.5, 0.035, 0.045),
+      new Vector3(-5.95, 0.255, 3.78 + index * 0.4),
       materials.woodLight,
     );
   }
-  for (const x of [-4.55, -3.85, -3.15]) {
-    prepareMesh(
-      CreateSphere("market-produce", { diameter: 0.38, segments: 6 }, scene),
-      x === -3.85 ? materials.gold : materials.leafLight,
-      new Vector3(x, 1.08, 5.65),
-    );
-  }
-  for (const [index, x] of [-4.55, -4.08, -3.61, -3.14].entries()) {
-    const stripe = createBox(
+  for (const x of [-5.1, -4.82]) {
+    createBox(
       scene,
-      "market-awning-stripe",
-      new Vector3(0.38, 0.06, 1.88),
-      new Vector3(x, 2.2, 6),
-      index % 2 ? materials.cream : materials.red,
+      "farmhouse-step",
+      new Vector3(0.4, x === -5.1 ? 0.18 : 0.1, 1.15),
+      new Vector3(x, x === -5.1 ? 0.09 : 0.05, 5),
+      materials.porchWood,
     );
-    stripe.rotation.z = 0.04;
   }
+  for (const z of [3.82, 6.18]) {
+    createBox(
+      scene,
+      "farmhouse-porch-post",
+      new Vector3(0.13, 2.05, 0.13),
+      new Vector3(-5.48, 1.18, z),
+      materials.trim,
+    );
+  }
+  const porchRoof = createBox(
+    scene,
+    "farmhouse-porch-roof",
+    new Vector3(1.7, 0.14, 2.8),
+    new Vector3(-5.92, 2.35, 5),
+    materials.roofDark,
+  );
+  porchRoof.rotation.z = -0.14;
+
   createBox(
     scene,
-    "market-sign",
-    new Vector3(1.35, 0.5, 0.12),
-    new Vector3(-3.85, 1.68, 5.2),
-    materials.cream,
+    "farmhouse-door-trim",
+    new Vector3(0.16, 1.95, 1.08),
+    new Vector3(-6.27, 1.18, 5),
+    materials.trim,
   );
-  return awning;
+  createBox(
+    scene,
+    "farmhouse-door",
+    new Vector3(0.13, 1.7, 0.82),
+    new Vector3(-6.14, 1.1, 5),
+    materials.shutter,
+  );
+  for (const y of [0.72, 1.36]) {
+    createBox(
+      scene,
+      "farmhouse-door-panel",
+      new Vector3(0.07, 0.42, 0.58),
+      new Vector3(-6.06, y, 5),
+      materials.shutterDark,
+    );
+  }
+  prepareMesh(
+    CreateSphere("farmhouse-door-knob", { diameter: 0.12, segments: 8 }, scene),
+    materials.brass,
+    new Vector3(-5.98, 1.1, 4.7),
+  );
+
+  createFarmhouseWindow(scene, 3.45, materials);
+  createFarmhouseWindow(scene, 6.55, materials);
+
+  createBox(
+    scene,
+    "farmhouse-chimney",
+    new Vector3(0.58, 1.45, 0.68),
+    new Vector3(-8.65, 3.64, 6.15),
+    materials.brick,
+  );
+  for (const y of [3.15, 3.52, 3.89, 4.22]) {
+    createBox(
+      scene,
+      "farmhouse-chimney-course",
+      new Vector3(0.63, 0.055, 0.73),
+      new Vector3(-8.65, y, 6.15),
+      materials.brickDark,
+    );
+  }
+
+  const lantern = prepareMesh(
+    CreateSphere(
+      "farmhouse-porch-lantern",
+      { diameter: 0.22, segments: 8 },
+      scene,
+    ),
+    materials.lanternGlow,
+    new Vector3(-5.93, 1.82, 4.3),
+    new Vector3(0.72, 1.15, 0.72),
+  );
+  const porchLight = new PointLight(
+    "farmhouse-warm-porch-light",
+    lantern.position.clone(),
+    scene,
+  );
+  porchLight.diffuse = Color3.FromHexString("#ffd49a");
+  porchLight.intensity = 0.34;
+  porchLight.range = 4.8;
+}
+
+function createMarket(scene, materials) {
+  const root = new TransformNode("storybook-puppy-market", scene);
+  root.position.set(-3.85, 0, 6);
+
+  const counter = createBox(
+    scene,
+    "market-counter",
+    new Vector3(2.5, 0.9, 1.45),
+    new Vector3(0, 0.5, 0),
+    materials.marketWood,
+  );
+  counter.parent = root;
+  const counterTop = createBox(
+    scene,
+    "market-counter-top",
+    new Vector3(2.72, 0.18, 1.65),
+    new Vector3(0, 1.02, 0),
+    materials.porchWood,
+  );
+  counterTop.parent = root;
+
+  for (let index = 0; index < 6; index += 1) {
+    const plank = createBox(
+      scene,
+      `market-counter-plank-${index}`,
+      new Vector3(0.36, 0.72, 0.06),
+      new Vector3(-1.02 + index * 0.41, 0.54, -0.76),
+      index % 2 ? materials.marketWood : materials.wood,
+    );
+    plank.parent = root;
+  }
+
+  for (const x of [-1.12, 1.12]) {
+    const post = createBox(
+      scene,
+      "market-post",
+      new Vector3(0.16, 2.15, 0.16),
+      new Vector3(x, 1.18, 0.48),
+      materials.porchWood,
+    );
+    post.parent = root;
+  }
+
+  const canopy = new TransformNode("market-canopy", scene);
+  canopy.position.set(0, 2.28, 0);
+  canopy.rotation.z = 0.03;
+  canopy.parent = root;
+  const canopyRoof = createBox(
+    scene,
+    "market-canvas-roof",
+    new Vector3(2.85, 0.18, 1.92),
+    Vector3.Zero(),
+    materials.marketCanvas,
+  );
+  canopyRoof.parent = canopy;
+  for (const [index, x] of [-1.1, -0.55, 0, 0.55, 1.1].entries()) {
+    const stripe = createBox(
+      scene,
+      "market-canvas-stripe",
+      new Vector3(0.36, 0.055, 1.94),
+      new Vector3(x, 0.12, 0),
+      index % 2 ? materials.marketCanvas : materials.roofClay,
+    );
+    stripe.parent = canopy;
+  }
+  for (let index = 0; index < 6; index += 1) {
+    const valance = createBox(
+      scene,
+      "market-scalloped-valance",
+      new Vector3(0.42, 0.28, 0.08),
+      new Vector3(-1.05 + index * 0.42, -0.2, -0.96),
+      index % 2 ? materials.marketCanvas : materials.roofClay,
+    );
+    valance.parent = canopy;
+  }
+
+  const sign = createBox(
+    scene,
+    "market-sign",
+    new Vector3(1.3, 0.52, 0.1),
+    new Vector3(0, 1.68, -0.82),
+    materials.trim,
+  );
+  sign.parent = root;
+  const pawPad = prepareMesh(
+    CreateSphere("market-sign-paw-pad", { diameter: 0.24, segments: 7 }, scene),
+    materials.roofClay,
+    new Vector3(0, 1.68, -0.9),
+    new Vector3(1.2, 0.85, 0.4),
+  );
+  pawPad.parent = root;
+  for (const x of [-0.2, -0.07, 0.07, 0.2]) {
+    const toe = prepareMesh(
+      CreateSphere(
+        "market-sign-paw-toe",
+        { diameter: 0.1, segments: 6 },
+        scene,
+      ),
+      materials.roofClay,
+      new Vector3(x, 1.88 - Math.abs(x) * 0.35, -0.91),
+      new Vector3(0.8, 1.05, 0.4),
+    );
+    toe.parent = root;
+  }
+
+  for (const [index, x, material] of [
+    [0, -0.72, materials.red],
+    [1, -0.22, materials.gold],
+    [2, 0.28, materials.leafLight],
+    [3, 0.75, materials.red],
+  ]) {
+    const produce = prepareMesh(
+      CreateSphere(
+        `market-produce-${index}`,
+        { diameter: 0.3, segments: 7 },
+        scene,
+      ),
+      material,
+      new Vector3(x, 1.2, -0.26),
+    );
+    produce.parent = root;
+  }
+  for (const x of [-0.65, 0.65]) {
+    const crate = createBox(
+      scene,
+      "market-produce-crate",
+      new Vector3(0.78, 0.36, 0.64),
+      new Vector3(x, 0.24, -0.88),
+      materials.porchWood,
+    );
+    crate.parent = root;
+  }
+  return canopy;
 }
 
 function createFeedMill(scene, materials) {
-  createBox(
+  const root = new TransformNode("storybook-feed-mill", scene);
+  root.position.set(0.05, 0, 6);
+  const foundation = createBox(
     scene,
-    "feed-mill",
-    new Vector3(2.3, 1.45, 1.9),
-    new Vector3(0.05, 0.73, 6),
-    materials.blue,
+    "feed-mill-foundation",
+    new Vector3(2.5, 0.38, 2.05),
+    new Vector3(0, 0.19, 0),
+    materials.stoneDark,
   );
+  foundation.parent = root;
+  const millBody = createBox(
+    scene,
+    "feed-mill-body",
+    new Vector3(2.3, 1.48, 1.9),
+    new Vector3(0, 1, 0),
+    materials.millWood,
+  );
+  millBody.parent = root;
+  for (let index = 0; index < 6; index += 1) {
+    const siding = createBox(
+      scene,
+      `feed-mill-siding-${index}`,
+      new Vector3(2.18, 0.045, 0.07),
+      new Vector3(0, 0.48 + index * 0.24, -0.98),
+      index % 2 ? materials.millWood : materials.marketWood,
+    );
+    siding.parent = root;
+  }
+  for (const x of [-0.96, 0.96]) {
+    const brace = createBox(
+      scene,
+      "feed-mill-frame-post",
+      new Vector3(0.13, 1.55, 0.13),
+      new Vector3(x, 1.02, -1.03),
+      materials.porchWood,
+    );
+    brace.parent = root;
+  }
+  const roofLeft = createBox(
+    scene,
+    "feed-mill-roof-left",
+    new Vector3(1.72, 0.18, 2.18),
+    new Vector3(-0.52, 1.98, 0),
+    materials.roofDark,
+  );
+  roofLeft.rotation.z = -0.48;
+  roofLeft.parent = root;
+  const roofRight = createBox(
+    scene,
+    "feed-mill-roof-right",
+    new Vector3(1.72, 0.18, 2.18),
+    new Vector3(0.52, 1.98, 0),
+    materials.roofClay,
+  );
+  roofRight.rotation.z = 0.48;
+  roofRight.parent = root;
+
   const hopper = prepareMesh(
     CreateCylinder(
       "feed-hopper",
-      { height: 1.35, diameterTop: 0.8, diameterBottom: 1.2, tessellation: 8 },
+      {
+        height: 1.08,
+        diameterTop: 0.72,
+        diameterBottom: 1.12,
+        tessellation: 10,
+      },
       scene,
     ),
-    materials.navy,
-    new Vector3(0.05, 1.9, 6),
+    materials.metal,
+    new Vector3(0, 2.62, 0.18),
   );
-  const mixer = prepareMesh(
+  hopper.parent = root;
+  const hopperRim = prepareMesh(
+    CreateTorus(
+      "feed-hopper-rim",
+      { diameter: 0.74, thickness: 0.08, tessellation: 14 },
+      scene,
+    ),
+    materials.metalDark,
+    new Vector3(0, 3.16, 0.18),
+  );
+  hopperRim.parent = root;
+
+  const mixer = new TransformNode("feed-mill-wheel", scene);
+  mixer.position.set(0, 1.04, -1.08);
+  mixer.parent = root;
+  const wheel = prepareMesh(
+    CreateTorus(
+      "feed-mill-wheel-rim",
+      { diameter: 0.82, thickness: 0.1, tessellation: 16 },
+      scene,
+    ),
+    materials.metalDark,
+    Vector3.Zero(),
+  );
+  wheel.rotation.x = Math.PI / 2;
+  wheel.parent = mixer;
+  for (const angle of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) {
+    const spoke = createBox(
+      scene,
+      "feed-mill-wheel-spoke",
+      new Vector3(0.07, 0.67, 0.06),
+      Vector3.Zero(),
+      materials.brass,
+    );
+    spoke.rotation.z = angle;
+    spoke.parent = mixer;
+  }
+  const hub = prepareMesh(
     CreateCylinder(
-      "feed-mixer",
-      { height: 0.3, diameter: 0.62, tessellation: 10 },
+      "feed-mill-wheel-hub",
+      { height: 0.18, diameter: 0.22, tessellation: 10 },
       scene,
     ),
-    materials.cream,
-    new Vector3(0.05, 1.54, 6),
+    materials.brass,
+    Vector3.Zero(),
   );
-  createBox(
+  hub.rotation.x = Math.PI / 2;
+  hub.parent = mixer;
+
+  const chute = createBox(
     scene,
     "mill-chute",
-    new Vector3(0.52, 0.42, 1.1),
-    new Vector3(0.55, 0.62, 4.95),
-    materials.woodLight,
-  ).rotation.x = -0.28;
-  createBox(
+    new Vector3(0.5, 0.38, 1.18),
+    new Vector3(0.58, 0.7, -1.25),
+    materials.metal,
+  );
+  chute.rotation.x = -0.3;
+  chute.parent = root;
+  const panel = createBox(
     scene,
     "mill-panel",
-    new Vector3(1.3, 0.58, 0.1),
-    new Vector3(0.05, 0.8, 5.02),
-    materials.cream,
+    new Vector3(0.62, 0.5, 0.11),
+    new Vector3(-0.66, 0.7, -1.04),
+    materials.metalDark,
   );
-  return { hopper, mixer };
+  panel.parent = root;
+  for (const [x, material] of [
+    [-0.77, materials.red],
+    [-0.56, materials.lanternGlow],
+  ]) {
+    const light = prepareMesh(
+      CreateSphere("mill-panel-light", { diameter: 0.13, segments: 7 }, scene),
+      material,
+      new Vector3(x, 0.75, -1.13),
+      new Vector3(1, 1, 0.6),
+    );
+    light.parent = root;
+  }
+  for (const [index, x] of [-0.72, 0, 0.72].entries()) {
+    const sack = prepareMesh(
+      CreateCapsule(
+        `feed-sack-${index}`,
+        { height: 0.68, radius: 0.25, tessellation: 8 },
+        scene,
+      ),
+      materials.sack,
+      new Vector3(x, 0.4, 1.12 + (index % 2) * 0.12),
+      new Vector3(1, 0.9, 0.72),
+    );
+    sack.rotation.z = (index - 1) * 0.08;
+    sack.parent = root;
+  }
+  return { hopper, mixer, root };
 }
 
 function createCornPlant(scene, position, materials, plotId) {
@@ -418,11 +857,11 @@ function createCornPlant(scene, position, materials, plotId) {
   const hitTarget = prepareMesh(
     CreateCylinder(
       "corn-hit-target",
-      { height: 1.25, diameter: 0.78, tessellation: 8 },
+      { height: 1.5, diameter: 1.18, tessellation: 10 },
       scene,
     ),
     materials.leaf,
-    new Vector3(0, 0.6, 0),
+    new Vector3(0, 0.68, 0),
   );
   hitTarget.visibility = 0.001;
   hitTarget.parent = root;
@@ -516,6 +955,67 @@ function createGarden(scene, materials) {
   return cropPlants;
 }
 
+function createGrassTuft(scene, position, scale, materials, index) {
+  const root = new TransformNode(`meadow-grass-tuft-${index}`, scene);
+  root.position.set(position.x, -0.04, position.z);
+  root.rotation.y = (index * 1.37) % (Math.PI * 2);
+
+  for (let bladeIndex = 0; bladeIndex < 3; bladeIndex += 1) {
+    const height = (0.28 + bladeIndex * 0.055) * scale;
+    const blade = prepareMesh(
+      CreateCylinder(
+        `meadow-grass-blade-${index}-${bladeIndex}`,
+        {
+          height,
+          diameterTop: 0.008,
+          diameterBottom: 0.07 * scale,
+          tessellation: 3,
+        },
+        scene,
+      ),
+      bladeIndex === 1 ? materials.grassLight : materials.grassDark,
+      new Vector3((bladeIndex - 1) * 0.08 * scale, height / 2, 0),
+    );
+    blade.rotation.z = (bladeIndex - 1) * 0.16;
+    blade.rotation.x = bladeIndex === 1 ? -0.08 : 0.06;
+    blade.parent = root;
+  }
+  return root;
+}
+
+function createMeadowDetails(scene, materials) {
+  const tufts = [
+    [-11, -7, 1.05],
+    [-9.6, -7.8, 0.86],
+    [-7.6, -7.75, 1.12],
+    [-3, -7.8, 0.9],
+    [-0.8, -8, 1.15],
+    [3.4, -7.7, 0.82],
+    [5.7, -7.65, 1],
+    [8.2, -7.5, 1.18],
+    [10.9, -6.3, 0.9],
+    [11, -4, 1.08],
+    [11, -1.5, 0.84],
+    [11, 2, 1.14],
+    [11, 4.7, 0.92],
+    [8.7, 7.8, 1.05],
+    [6.4, 7.75, 0.86],
+    [4.1, 7.8, 1.14],
+    [1.5, 7.75, 0.92],
+    [-1.1, 7.8, 1.08],
+    [-4.2, 7.7, 0.82],
+    [-6.6, 7.65, 1.16],
+    [-9.8, 7.5, 0.96],
+    [-11, 5, 1.08],
+    [-11, 2.1, 0.86],
+    [-11, -2.1, 1.12],
+  ];
+  tufts.forEach(([x, z, scale], index) => {
+    createGrassTuft(scene, { x, z }, scale, materials, index);
+  });
+  return tufts.length;
+}
+
 function createFarmEnvironment(scene, materials) {
   const ground = createBox(
     scene,
@@ -526,6 +1026,7 @@ function createFarmEnvironment(scene, materials) {
   );
   ground.isPickable = true;
   ground.metadata = { walkable: true };
+  const grassTuftCount = createMeadowDetails(scene, materials);
 
   createBox(
     scene,
@@ -626,7 +1127,7 @@ function createFarmEnvironment(scene, materials) {
     flower.rotation.y = position[1];
   }
 
-  return { cropPlants, feedMill, ground, marketAwning };
+  return { cropPlants, feedMill, grassTuftCount, ground, marketAwning };
 }
 
 function createFarmer(scene, materials, shadowMaterial) {
@@ -842,6 +1343,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
   const root = new TransformNode(`poodle-${animal.id}`, scene);
   root.position.set(position.x, 0, position.z);
   const coatMaterials = {
+    "black-silver": [materials.blackFur, materials.silverFur],
     apricot: [materials.apricotFur, materials.apricotLight],
     white: [materials.whiteFur, materials.creamFur],
     chocolate: [materials.chocolateFur, materials.chocolateLight],
@@ -856,6 +1358,11 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
   const accentCoat = coatMaterials[coatColors[1]] || baseCoat;
   const primaryFur = baseCoat[0];
   const secondaryFur = coatColors.length > 1 ? accentCoat[0] : baseCoat[1];
+  const isHybrid = coatColors.length > 1;
+  const noseMaterial =
+    coatColors.includes("chocolate") && !coatColors.includes("black-silver")
+      ? materials.chocolateNose
+      : materials.nose;
   let targetScale = 0.29 + Math.min(1, animal.ageMonths / 12) * 0.31;
   let currentScale = targetScale;
   root.scaling.setAll(currentScale);
@@ -865,19 +1372,25 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
   visual.parent = root;
   const body = tagActor(
     prepareMesh(
-      CreateSphere("poodle-body", { diameter: 1.25, segments: 7 }, scene),
+      CreateSphere("poodle-body", { diameter: 1.2, segments: 9 }, scene),
       primaryFur,
-      new Vector3(0, 0.82, 0),
-      new Vector3(0.85, 0.82, 1.15),
+      new Vector3(0, 0.86, -0.02),
+      new Vector3(0.78, 0.72, 1.25),
     ),
     "dog",
   );
   body.parent = visual;
   for (const [index, x, y, z, size] of [
-    [0, -0.32, 0.98, -0.18, 0.52],
-    [1, 0.34, 0.95, -0.15, 0.5],
-    [2, -0.28, 0.8, 0.3, 0.45],
-    [3, 0.3, 0.78, 0.28, 0.46],
+    [0, -0.32, 1.06, -0.42, 0.38],
+    [1, 0.31, 1.05, -0.4, 0.4],
+    [2, -0.36, 0.86, -0.12, 0.4],
+    [3, 0.36, 0.87, -0.1, 0.38],
+    [4, -0.33, 0.99, 0.2, 0.4],
+    [5, 0.34, 0.98, 0.22, 0.39],
+    [6, -0.27, 0.73, 0.42, 0.35],
+    [7, 0.28, 0.74, 0.43, 0.36],
+    [8, 0, 1.16, 0.04, 0.42],
+    [9, 0, 0.68, -0.25, 0.35],
   ]) {
     const curl = tagActor(
       prepareMesh(
@@ -886,7 +1399,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
           { diameter: size, segments: 7 },
           scene,
         ),
-        index > 1 ? secondaryFur : primaryFur,
+        isHybrid && (index === 2 || index === 7) ? secondaryFur : primaryFur,
         new Vector3(x, y, z),
       ),
       "dog",
@@ -895,35 +1408,49 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
   }
   const chest = tagActor(
     prepareMesh(
-      CreateSphere("poodle-chest", { diameter: 0.82, segments: 7 }, scene),
-      materials.whiteFur,
-      new Vector3(0, 0.82, 0.55),
-      new Vector3(0.75, 1.05, 0.55),
+      CreateSphere("poodle-chest", { diameter: 0.68, segments: 8 }, scene),
+      secondaryFur,
+      new Vector3(0, 0.87, 0.58),
+      new Vector3(0.72, 1.12, 0.48),
     ),
     "dog",
   );
   chest.parent = visual;
 
+  const neck = tagActor(
+    prepareMesh(
+      CreateSphere("poodle-neck", { diameter: 0.72, segments: 8 }, scene),
+      primaryFur,
+      new Vector3(0, 1.2, 0.42),
+      new Vector3(0.92, 1.05, 0.82),
+    ),
+    "dog",
+  );
+  neck.parent = visual;
+
   const headPivot = new TransformNode("poodle-head-pivot", scene);
   headPivot.parent = visual;
-  headPivot.position.set(0, 1.35, 0.66);
+  headPivot.position.set(0, 1.48, 0.7);
   const head = tagActor(
     prepareMesh(
-      CreateSphere("poodle-head", { diameter: 1.28, segments: 8 }, scene),
+      CreateSphere("poodle-head", { diameter: 0.98, segments: 9 }, scene),
       primaryFur,
       Vector3.Zero(),
-      new Vector3(1.04, 1.02, 0.92),
+      new Vector3(1, 1.02, 0.88),
     ),
     "dog",
   );
   head.parent = headPivot;
 
   for (const [index, x, y, z, size] of [
-    [0, -0.34, 0.34, -0.05, 0.48],
-    [1, 0.34, 0.36, -0.04, 0.5],
-    [2, 0, 0.5, 0.02, 0.54],
-    [3, -0.38, 0.08, 0.22, 0.4],
-    [4, 0.4, 0.1, 0.22, 0.42],
+    [0, -0.3, 0.29, -0.02, 0.35],
+    [1, 0, 0.4, -0.02, 0.39],
+    [2, 0.3, 0.3, -0.03, 0.36],
+    [3, -0.38, 0.05, 0, 0.34],
+    [4, 0.38, 0.06, 0, 0.35],
+    [5, -0.22, 0.38, 0.2, 0.33],
+    [6, 0.22, 0.39, 0.2, 0.34],
+    [7, 0, 0.46, 0.18, 0.34],
   ]) {
     const curl = tagActor(
       prepareMesh(
@@ -932,7 +1459,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
           { diameter: size, segments: 7 },
           scene,
         ),
-        index > 2 ? secondaryFur : primaryFur,
+        primaryFur,
         new Vector3(x, y, z),
       ),
       "dog",
@@ -940,13 +1467,13 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
     curl.parent = headPivot;
   }
 
-  for (const x of [-0.62, 0.62]) {
+  for (const x of [-0.48, 0.48]) {
     const ear = tagActor(
       prepareMesh(
-        CreateSphere("poodle-ear", { diameter: 0.72, segments: 7 }, scene),
-        secondaryFur,
-        new Vector3(x, -0.06, -0.02),
-        new Vector3(0.72, 1.05, 0.62),
+        CreateSphere("poodle-ear", { diameter: 0.65, segments: 8 }, scene),
+        primaryFur,
+        new Vector3(x, -0.12, -0.03),
+        new Vector3(0.62, 1.35, 0.58),
       ),
       "dog",
     );
@@ -955,34 +1482,49 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
 
   const muzzle = tagActor(
     prepareMesh(
-      CreateSphere("poodle-muzzle", { diameter: 0.72, segments: 8 }, scene),
-      materials.silverFur,
-      new Vector3(0, -0.17, 0.55),
-      new Vector3(1, 0.72, 0.78),
+      CreateSphere("poodle-muzzle", { diameter: 0.6, segments: 9 }, scene),
+      secondaryFur,
+      new Vector3(0, -0.16, 0.43),
+      new Vector3(1.08, 0.72, 0.92),
     ),
     "dog",
   );
   muzzle.parent = headPivot;
   const chin = tagActor(
     prepareMesh(
-      CreateSphere("poodle-chin", { diameter: 0.42, segments: 7 }, scene),
-      materials.whiteFur,
-      new Vector3(0, -0.38, 0.54),
-      new Vector3(1, 0.72, 0.92),
+      CreateSphere("poodle-chin", { diameter: 0.38, segments: 8 }, scene),
+      secondaryFur,
+      new Vector3(0, -0.36, 0.43),
+      new Vector3(1, 0.72, 0.9),
     ),
     "dog",
   );
   chin.parent = headPivot;
   const nose = tagActor(
     prepareMesh(
-      CreateSphere("poodle-nose", { diameter: 0.24, segments: 8 }, scene),
-      materials.nose,
-      new Vector3(0, -0.12, 0.88),
-      new Vector3(1.15, 0.8, 0.75),
+      CreateSphere("poodle-nose", { diameter: 0.22, segments: 10 }, scene),
+      noseMaterial,
+      new Vector3(0, -0.13, 0.71),
+      new Vector3(1.2, 0.8, 0.78),
     ),
     "dog",
   );
   nose.parent = headPivot;
+
+  const mouth = tagActor(
+    prepareMesh(
+      CreateCapsule(
+        "poodle-mouth",
+        { height: 0.2, radius: 0.018, tessellation: 6 },
+        scene,
+      ),
+      noseMaterial,
+      new Vector3(0, -0.34, 0.62),
+    ),
+    "dog",
+  );
+  mouth.rotation.z = Math.PI / 2;
+  mouth.parent = headPivot;
 
   const tongue = tagActor(
     prepareMesh(
@@ -992,7 +1534,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
         scene,
       ),
       materials.pink,
-      new Vector3(0, -0.4, 0.72),
+      new Vector3(0, -0.42, 0.59),
     ),
     "dog",
   );
@@ -1000,12 +1542,23 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
   tongue.parent = headPivot;
   tongue.setEnabled(false);
 
-  for (const x of [-0.23, 0.23]) {
+  for (const x of [-0.2, 0.2]) {
+    const brow = tagActor(
+      prepareMesh(
+        CreateSphere("poodle-brow", { diameter: 0.22, segments: 7 }, scene),
+        primaryFur,
+        new Vector3(x, 0.2, 0.4),
+        new Vector3(1.25, 0.56, 0.72),
+      ),
+      "dog",
+    );
+    brow.rotation.z = x < 0 ? -0.18 : 0.18;
+    brow.parent = headPivot;
     const eye = tagActor(
       prepareMesh(
-        CreateSphere("poodle-eye", { diameter: 0.18, segments: 8 }, scene),
+        CreateSphere("poodle-eye", { diameter: 0.15, segments: 9 }, scene),
         materials.eye,
-        new Vector3(x, 0.12, 0.55),
+        new Vector3(x, 0.06, 0.43),
       ),
       "dog",
     );
@@ -1018,7 +1571,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
           scene,
         ),
         materials.whiteFur,
-        new Vector3(x - 0.025, 0.16, 0.63),
+        new Vector3(x - 0.02, 0.09, 0.49),
       ),
       "dog",
     );
@@ -1033,7 +1586,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
         scene,
       ),
       materials.red,
-      new Vector3(0, 1.18, 0.35),
+      new Vector3(0, 1.23, 0.4),
     ),
     "dog",
   );
@@ -1043,7 +1596,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
     prepareMesh(
       CreateSphere("poodle-tag", { diameter: 0.2, segments: 7 }, scene),
       materials.cornLight,
-      new Vector3(0, 1.04, 0.7),
+      new Vector3(0, 1.1, 0.69),
       new Vector3(1, 1.15, 0.45),
     ),
     "dog",
@@ -1052,34 +1605,44 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
 
   const legJoints = [];
   for (const [x, z, phase] of [
-    [-0.38, 0.48, 0],
-    [0.38, 0.48, Math.PI],
-    [-0.38, -0.48, Math.PI],
-    [0.38, -0.48, 0],
+    [-0.32, 0.48, 0],
+    [0.32, 0.48, Math.PI],
+    [-0.32, -0.48, Math.PI],
+    [0.32, -0.48, 0],
   ]) {
     const joint = new TransformNode("poodle-leg-joint", scene);
     joint.parent = visual;
-    joint.position.set(x, 0.58, z);
+    joint.position.set(x, 0.62, z);
     const leg = tagActor(
       prepareMesh(
         CreateCapsule(
           "poodle-leg",
-          { height: 0.75, radius: 0.18, tessellation: 7 },
+          { height: 0.78, radius: 0.11, tessellation: 8 },
           scene,
         ),
-        materials.whiteFur,
-        new Vector3(0, -0.3, 0),
+        primaryFur,
+        new Vector3(0, -0.31, 0),
         new Vector3(1, 1, 1),
       ),
       "dog",
     );
     leg.parent = joint;
+    const cuff = tagActor(
+      prepareMesh(
+        CreateSphere("poodle-leg-cuff", { diameter: 0.31, segments: 8 }, scene),
+        secondaryFur,
+        new Vector3(0, -0.54, 0.02),
+        new Vector3(0.9, 1.12, 0.92),
+      ),
+      "dog",
+    );
+    cuff.parent = joint;
     const paw = tagActor(
       prepareMesh(
-        CreateSphere("poodle-paw", { diameter: 0.38, segments: 7 }, scene),
-        materials.silverFur,
-        new Vector3(0, -0.64, 0.08),
-        new Vector3(1.05, 0.72, 1.28),
+        CreateSphere("poodle-paw", { diameter: 0.3, segments: 8 }, scene),
+        secondaryFur,
+        new Vector3(0, -0.7, 0.09),
+        new Vector3(1.08, 0.66, 1.35),
       ),
       "dog",
     );
@@ -1089,26 +1652,26 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
 
   const tailPivot = new TransformNode("poodle-tail-pivot", scene);
   tailPivot.parent = visual;
-  tailPivot.position.set(0, 1.02, -0.72);
-  tailPivot.rotation.x = -0.65;
+  tailPivot.position.set(0, 1, -0.73);
+  tailPivot.rotation.x = -0.75;
   const tail = tagActor(
     prepareMesh(
       CreateCapsule(
         "poodle-tail",
-        { height: 0.78, radius: 0.13, tessellation: 7 },
+        { height: 0.64, radius: 0.08, tessellation: 8 },
         scene,
       ),
-      secondaryFur,
-      new Vector3(0, 0.32, 0),
+      primaryFur,
+      new Vector3(0, 0.27, 0),
     ),
     "dog",
   );
   tail.parent = tailPivot;
   const tailPuff = tagActor(
     prepareMesh(
-      CreateSphere("poodle-tail-puff", { diameter: 0.48, segments: 7 }, scene),
-      primaryFur,
-      new Vector3(0, 0.68, 0),
+      CreateSphere("poodle-tail-puff", { diameter: 0.4, segments: 8 }, scene),
+      isHybrid ? secondaryFur : primaryFur,
+      new Vector3(0, 0.57, 0),
     ),
     "dog",
   );
@@ -1174,7 +1737,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
       targetScale = 0.29 + Math.min(1, nextAnimal.ageMonths / 12) * 0.31;
     },
     mouthWorldPosition() {
-      return headPivot.getAbsolutePosition().add(new Vector3(0, -0.2, 0.5));
+      return headPivot.getAbsolutePosition().add(new Vector3(0, -0.18, 0.44));
     },
     bowlWorldPosition() {
       return bowl.getAbsolutePosition().add(new Vector3(0, 0.2, 0));
@@ -1213,7 +1776,7 @@ function createPoodle(scene, materials, shadowMaterial, animal, position) {
       visual.rotation.x = dancing ? -0.28 : 0;
       visual.rotation.y =
         dancing && !reducedMotion ? Math.sin(time * 7) * 0.72 : 0;
-      body.scaling.y = sitting ? 0.88 : 0.82;
+      body.scaling.y = sitting ? 0.64 : 0.72;
       legJoints.forEach(({ joint, phase, rear }) => {
         joint.rotation.x = sleeping
           ? rear
@@ -1491,11 +2054,90 @@ function createTargetMarker(scene) {
 function createMaterials(scene) {
   const shadow = makeMaterial(scene, "blob-shadow", "#1f2b27", { alpha: 0.2 });
   shadow.disableLighting = true;
+  const terrainOptions = { roughness: 0.95, ambient: "#202c1b" };
+  const furOptions = {
+    roughness: 0.78,
+    specular: "#5f6263",
+    specularPower: 14,
+    ambient: "#17191a",
+  };
+  const grass = makeMaterial(scene, "grass", COLORS.grass, terrainOptions);
+  grass.diffuseTexture = createGrassTexture(scene);
   return {
-    grass: makeMaterial(scene, "grass", COLORS.grass),
-    path: makeMaterial(scene, "path", COLORS.path),
-    soil: makeMaterial(scene, "soil", COLORS.soil),
-    soilDark: makeMaterial(scene, "soil-dark", COLORS.soilDark),
+    grass,
+    grassDark: makeMaterial(scene, "grass-dark", "#456b3d", terrainOptions),
+    grassLight: makeMaterial(scene, "grass-light", "#78965a", terrainOptions),
+    path: makeMaterial(scene, "path", COLORS.path, { roughness: 0.92 }),
+    soil: makeMaterial(scene, "soil", COLORS.soil, { roughness: 1 }),
+    soilDark: makeMaterial(scene, "soil-dark", COLORS.soilDark, {
+      roughness: 1,
+    }),
+    farmWall: makeMaterial(scene, "farmhouse-plaster", "#dfd1b4", {
+      roughness: 0.92,
+    }),
+    farmWallShadow: makeMaterial(
+      scene,
+      "farmhouse-clapboard-shadow",
+      "#bda98a",
+      {
+        roughness: 0.96,
+      },
+    ),
+    roofClay: makeMaterial(scene, "weathered-clay-roof", "#a7503f", {
+      roughness: 0.88,
+    }),
+    roofDark: makeMaterial(scene, "weathered-roof-shadow", "#713a32", {
+      roughness: 0.92,
+    }),
+    trim: makeMaterial(scene, "painted-house-trim", "#f1e8d5", {
+      roughness: 0.76,
+    }),
+    shutter: makeMaterial(scene, "farmhouse-shutter", "#486552", {
+      roughness: 0.86,
+    }),
+    shutterDark: makeMaterial(scene, "farmhouse-door-panel", "#304b3d", {
+      roughness: 0.9,
+    }),
+    porchWood: makeMaterial(scene, "weathered-porch-wood", "#9a6c48", {
+      roughness: 0.9,
+    }),
+    marketWood: makeMaterial(scene, "market-plank-wood", "#765139", {
+      roughness: 0.94,
+    }),
+    marketCanvas: makeMaterial(scene, "market-linen", "#ead8b8", {
+      roughness: 0.98,
+    }),
+    millWood: makeMaterial(scene, "feed-mill-wood", "#6f5945", {
+      roughness: 0.96,
+    }),
+    metal: makeMaterial(scene, "aged-feed-mill-metal", "#788481", {
+      roughness: 0.5,
+      specular: "#afb8b4",
+      specularPower: 32,
+    }),
+    metalDark: makeMaterial(scene, "aged-feed-mill-metal-dark", "#465456", {
+      roughness: 0.46,
+      specular: "#8e9a99",
+      specularPower: 38,
+    }),
+    brass: makeMaterial(scene, "warm-brass", "#b88438", {
+      roughness: 0.35,
+      specular: "#f8d482",
+      specularPower: 48,
+    }),
+    lanternGlow: makeMaterial(scene, "lantern-glow", "#ffc86c", {
+      emissive: "#d98527",
+      roughness: 0.2,
+    }),
+    windowGlow: makeMaterial(scene, "warm-window-glass", "#86aeba", {
+      emissive: "#80643f",
+      roughness: 0.18,
+      specular: "#d9f3f3",
+      specularPower: 64,
+    }),
+    sack: makeMaterial(scene, "canvas-feed-sack", "#bca982", {
+      roughness: 1,
+    }),
     wood: makeMaterial(scene, "wood", COLORS.wood),
     woodLight: makeMaterial(scene, "wood-light", COLORS.woodLight),
     red: makeMaterial(scene, "red", COLORS.red),
@@ -1510,8 +2152,14 @@ function createMaterials(scene) {
     basket: makeMaterial(scene, "basket", "#9b5d34"),
     boot: makeMaterial(scene, "boot", "#493729"),
     brick: makeMaterial(scene, "brick", "#b95c48"),
+    brickDark: makeMaterial(scene, "brick-mortar-shadow", "#713f36", {
+      roughness: 1,
+    }),
     stone: makeMaterial(scene, "stone", "#8e9b91"),
     stoneLight: makeMaterial(scene, "stone-light", "#bdc8bb"),
+    stoneDark: makeMaterial(scene, "stone-dark", "#69746d", {
+      roughness: 1,
+    }),
     water: makeMaterial(scene, "water", COLORS.water, { emissive: "#173d4d" }),
     gold: makeMaterial(scene, "gold", "#f6b73c"),
     corn: makeMaterial(scene, "corn", COLORS.corn),
@@ -1519,17 +2167,36 @@ function createMaterials(scene) {
     goldGlow: makeMaterial(scene, "gold-glow", "#ffd34e", {
       emissive: "#a36700",
     }),
-    blackFur: makeMaterial(scene, "black-fur", COLORS.blackFur),
-    grayFur: makeMaterial(scene, "gray-fur", COLORS.grayFur),
-    apricotFur: makeMaterial(scene, "apricot-fur", "#c8783f"),
-    apricotLight: makeMaterial(scene, "apricot-light", "#efb66f"),
-    creamFur: makeMaterial(scene, "cream-fur", "#f2dfb8"),
-    chocolateFur: makeMaterial(scene, "chocolate-fur", "#59362f"),
-    chocolateLight: makeMaterial(scene, "chocolate-fur-light", "#9a6246"),
-    silverFur: makeMaterial(scene, "silver-fur", COLORS.silverFur),
-    whiteFur: makeMaterial(scene, "white-fur", COLORS.whiteFur),
-    nose: makeMaterial(scene, "nose", "#11131a"),
-    eye: makeMaterial(scene, "eye", "#251711", { emissive: "#090503" }),
+    blackFur: makeMaterial(scene, "black-fur", COLORS.blackFur, furOptions),
+    grayFur: makeMaterial(scene, "gray-fur", COLORS.grayFur, furOptions),
+    apricotFur: makeMaterial(scene, "apricot-fur", "#b86f43", furOptions),
+    apricotLight: makeMaterial(scene, "apricot-light", "#d9a06c", furOptions),
+    creamFur: makeMaterial(scene, "cream-fur", "#ddd1b7", furOptions),
+    chocolateFur: makeMaterial(scene, "chocolate-fur", "#513832", furOptions),
+    chocolateLight: makeMaterial(
+      scene,
+      "chocolate-fur-light",
+      "#846056",
+      furOptions,
+    ),
+    silverFur: makeMaterial(scene, "silver-fur", COLORS.silverFur, furOptions),
+    whiteFur: makeMaterial(scene, "white-fur", COLORS.whiteFur, furOptions),
+    nose: makeMaterial(scene, "nose", "#101216", {
+      roughness: 0.12,
+      specular: "#d8e0e5",
+      specularPower: 96,
+    }),
+    chocolateNose: makeMaterial(scene, "chocolate-nose", "#321f1b", {
+      roughness: 0.16,
+      specular: "#d4b5a8",
+      specularPower: 72,
+    }),
+    eye: makeMaterial(scene, "eye", "#21150f", {
+      emissive: "#070403",
+      roughness: 0.08,
+      specular: "#ffffff",
+      specularPower: 112,
+    }),
     pink: makeMaterial(scene, "pink", "#f58a9d"),
     shadow,
   };
@@ -1610,15 +2277,17 @@ export async function createFarmGame(canvas, options = {}) {
     new Vector3(0.25, 1, -0.4),
     scene,
   );
-  ambient.intensity = 0.88;
-  ambient.groundColor = Color3.FromHexString(COLORS.grassDark);
+  ambient.intensity = 0.82;
+  ambient.diffuse = Color3.FromHexString("#eef3e7");
+  ambient.groundColor = Color3.FromHexString("#536b4b");
   const sunlight = new DirectionalLight(
     "warm-sunlight",
-    new Vector3(-0.55, -1, 0.35),
+    new Vector3(-0.48, -1, 0.4),
     scene,
   );
-  sunlight.intensity = 0.72;
-  sunlight.diffuse = Color3.FromHexString("#fff1ce");
+  sunlight.intensity = 0.9;
+  sunlight.diffuse = Color3.FromHexString("#fff0d4");
+  sunlight.specular = Color3.FromHexString("#ddd6c9");
 
   const camera = new ArcRotateCamera(
     "isometric-camera",
@@ -1821,7 +2490,7 @@ export async function createFarmGame(canvas, options = {}) {
       const finish = afterAnimations(count, () => {
         playerModel.setCornLoad(playerModel.carriedCorn + 2);
         canvas.dataset.carriedCorn = String(playerModel.carriedCorn);
-        environment.feedMill.mixer.rotation.y += Math.PI;
+        environment.feedMill.mixer.rotation.z += Math.PI;
         resolve();
       });
       const consumedPlant = environment.cropPlants.find(
@@ -2273,15 +2942,22 @@ export async function createFarmGame(canvas, options = {}) {
           activity: dog.brain.activity,
         })),
       );
-      const readyPlant = environment.cropPlants.find(
+      const readyPlants = environment.cropPlants.filter(
         (plant) => plant.metadata.status === "ready",
       );
+      const readyPlant = readyPlants[0];
       canvas.dataset.readyCropScreenPosition = readyPlant
         ? JSON.stringify({
             plotId: readyPlant.metadata.plotId,
             ...toCssPoint(readyPlant.position.add(new Vector3(0, 0.65, 0))),
           })
         : "";
+      canvas.dataset.readyCropScreenPositions = JSON.stringify(
+        readyPlants.map((plant) => ({
+          plotId: plant.metadata.plotId,
+          ...toCssPoint(plant.position.add(new Vector3(0, 0.65, 0))),
+        })),
+      );
       const growingPlants = environment.cropPlants.filter(
         (plant) => plant.metadata.status === "growing",
       );
@@ -2310,6 +2986,10 @@ export async function createFarmGame(canvas, options = {}) {
   });
 
   await scene.whenReadyAsync();
+  canvas.dataset.buildingStyle = "cinematic-storybook";
+  canvas.dataset.sceneStyle = "natural-low-poly";
+  canvas.dataset.grassTuftCount = String(environment.grassTuftCount);
+  canvas.dataset.poodleCoatStyle = "curly-breed-aware";
   canvas.dataset.gameReady = "true";
   options.onReady?.();
 

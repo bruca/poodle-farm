@@ -2,50 +2,69 @@
 
 ## Runtime
 
-The Vite build can run behind Express or as a static GitHub Pages application.
-The browser farm client probes the JSON API once. Express mode resolves an
-anonymous session through the server store; a missing or unreachable API uses a
-versioned browser localStorage save. Both paths delegate economic decisions to
-the same pure functions in `src/game/`.
+The Vite build runs behind Express or as a static GitHub Pages application. A
+URL-selected game pack supplies the rules, resources, actions, systems, theme,
+scene, and tutorial. Both server and browser-save paths delegate economic
+decisions to the matching pure runtime in `src/game/`.
 
 ```text
-public/ source --Vite/Babylon.js--> 3D canvas + semantic HTML HUD
-                                            |
-                    touch/click -> navigation grid -> animated agents
-                                            |
-                                  browser farm client
-                                     /          \
-                           Express JSON API   localStorage
-                                  |               |
-                            session store ---- farmLogic
+game pack manifest ---> semantic HTML HUD + tutorial
+         |                         |
+         v                         v
+shared world/input ---> Babylon renderer adapter ---> 3D canvas
+         |                         |
+         +-------- semantic action intents
+                            |
+                     browser game client
+                        /          \
+              Express game API   game-scoped localStorage
+                        |          /
+                        v         v
+                 pure game runtime
 ```
 
 ## Boundaries
 
-- `public/`: the only browser source tree. `game/farmScene.js` owns Babylon
-  rendering and animation, while `game/navigation.mjs` owns testable pathfinding
-  and actor-specific walkability. `game/farmClient.mjs` selects the remote or
-  local persistence adapter.
-- `src/game/`: deterministic rules, invariants, and state creation.
+- `src/engine/gamePack.js`: validates and freezes the common manifest contract.
+- `src/content/gamePacks.js`: selects systems, actions, resources, and themes
+  for Poodle Farm and Poppy's Pizza.
+- `public/game/engine/`: renderer-independent entity composition, direct point
+  movement, and remote/local browser persistence selection.
+- `public/`: the only browser source tree. `game/farmScene.js` owns farm
+  rendering and animation, while `game/navigation.mjs` owns its testable grid
+  pathfinding and actor-specific walkability. `game/pizzaScene.mjs` consumes
+  generic station intents and composes restaurant entities through the shared
+  world module.
+- `src/game/`: deterministic rules, invariants, state creation, and the runtime
+  registry used by generic API routes.
 - `src/server/`: HTTP validation, cookies, errors, and state-store lifecycle.
-- `src/content/`: immutable catalog data.
+- `src/content/`: immutable pack and animal catalog data.
 - `.build/client`: ignored intermediate Vite output.
 - `dist/public`: compiled, self-hosted browser assets copied into the deployable
   server package.
 
-Babylon and localStorage are presentation/persistence dependencies. They do not decide coin, crop, feed,
-growth, breeding, manure, or selling outcomes. Farmer and dog coordinates and
-drag gestures remain local to the browser; animal age, parentage, plot timers,
-and inventories remain authoritative server state. The scene synchronizes
-procedural models from that state and submits animal and plot identifiers back
-through validated actions. Future rigged art can use optimized GLB assets
-without changing the game-rule or HTTP boundaries.
+Babylon and localStorage are presentation and persistence dependencies. They do
+not decide coins, recipes, crop growth, breeding, service, upgrades, or worker
+outcomes. Actor coordinates, cameras, gestures, carry-stack meshes, and
+animations remain local to the browser. Authoritative resources, timers,
+animals, customers, and upgrades stay in serializable game state.
 
-The default server store is process-local and in memory. The static fallback is
-origin-local browser storage and is not trusted, shared, or synchronized. A
-future durable store must
-implement the same `get(sessionId)` and `set(sessionId, state)` interface and
-must address concurrent updates, migrations, retention, export, and deletion.
+The default server store is process-local and in memory. Generic store keys
+combine the anonymous session id with the validated game id, so one game cannot
+read or mutate another pack. The static fallback is origin-local browser
+storage and is not trusted, shared, or synchronized. A future durable store
+must implement the same `get(sessionId)` and `set(sessionId, state)` interface
+and address concurrency, migrations, retention, export, and deletion.
+
+## Adding a game pack
+
+1. Define and register an immutable manifest.
+2. Implement pure `createState`, `advanceState`, and `applyAction` functions.
+3. Validate the pack's exact HTTP action shapes in the runtime registry.
+4. Build a scene adapter that emits semantic intents instead of editing rules.
+5. Use the shared browser client with a unique storage key and schema version.
+6. Add rule, API, local fallback, keyboard/touch, viewport, and accessibility
+   tests. Engine modules must remain free of pack-specific resource names.
 
 ## Trust model
 

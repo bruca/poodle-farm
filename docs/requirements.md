@@ -1,16 +1,37 @@
-# Poodle Farm v0.1 requirements
+# Poodle Games v0.2 requirements
 
 ## Product scope
 
-Poodle Farm is a family-friendly, single-player 3D browser prototype. A player
-can explore an isometric farm, care for a roaming poodle, plant crops, process
-feed, breed hybrids, sell non-foundation creatures, and review the eight most
-recent farm events.
+Poodle Games is a family-friendly, single-player 3D browser platform. It loads
+independent game packs through a shared browser, rules, persistence, and server
+contract. Poodle Farm remains the animal-care pack, while Poppy's Pizza is a
+fast restaurant-management pack inspired by approachable stock, cook, serve,
+collect, and upgrade loops.
 
-## Functional requirements
+## Platform requirements
+
+- The game selector switches between `poodle-farm` and `pizza-shop` without
+  mixing their state, UI, or tutorials.
+- Each pack declares stable resource, action, system, theme, and player-facing
+  metadata through the common game-pack contract.
+- Shared engine code provides entity composition, direct point movement,
+  semantic action intents, remote/local persistence selection, and game-scoped
+  save versioning.
+- Pack state contains plain JSON and never stores Babylon meshes, camera state,
+  pointer state, or animation handles.
+- Generic APIs expose registered game packs and route state/actions by game id.
+  Existing `/api/farm/*` endpoints remain compatible in version 0.2.
+- Adding a future pack may add optional systems, but its content identifiers
+  must not be hard-coded into shared engine modules.
+
+## Poodle Farm functional requirements
 
 - A new farm starts with 140 coins, two feed portions, six ripe corn plants,
   and Poppy as a newborn Toy Poodle.
+- A fresh farm presents a dismissible four-step First Day quest that starts
+  with one large Feed Poppy action, then teaches harvesting, processing, and
+  replanting. The guide never locks normal controls, points to corn without a
+  yellow ground arc, and remembers completion on that browser.
 - Tapping or clicking ripe corn harvests one cob into inventory and removes the
   plant from its plot.
 - Planting costs 10 coins, fills up to three empty plots, and takes 30 seconds
@@ -46,8 +67,13 @@ recent farm events.
 - When the JSON API is available, each browser session has an isolated remote
   farm. If the API endpoint is missing or unreachable, the browser switches to
   a versioned localStorage save scoped to that browser and site origin.
-- The browser renders a fixed-angle, low-poly 3D farm with an animated farmer
-  and a black-and-silver poodle inspired by the project reference photo.
+- The browser renders a fixed-angle, natural low-poly 3D farm with a textured,
+  varied meadow and an animated farmer. Poodles have recognizable proportions,
+  curly coat detail, and breed- or hybrid-specific colors; the starting
+  black-and-silver poodle is inspired by the project reference photo.
+- The farmhouse, puppy market, and feed mill use a cinematic storybook style
+  with layered construction, natural materials, warm architectural lighting,
+  and bounded decorative geometry suitable for mobile rendering.
 - Tapping or clicking visible ground moves the farmer along a valid path to the
   nearest walkable position. Arrow and WASD keys provide equivalent movement.
 - The farmer routes around buildings, fences, crop beds, water, and machines.
@@ -63,6 +89,37 @@ recent farm events.
   into the farmer's back basket, and feeding carries it to Poppy.
 - Movement and camera position are presentation state and are not persisted in
   version 0.1.
+
+## Poppy's Pizza functional requirements
+
+- A new restaurant starts with 60 coins, three waiting guests, an empty pantry,
+  an empty oven, and no hired chefs.
+- A dismissible six-step Pizza School guide teaches collecting supplies,
+  preparing, baking, serving, collecting register cash, and upgrading storage.
+- Collecting supplies adds three matched sets of dough, tomato, and cheese.
+  Storage upgrades increase the amount and maximum pantry capacity.
+- Preparing consumes one of every ingredient and adds one uncooked pizza to the
+  player's carry stack.
+- Baking moves one prepared pizza into a timed oven slot. Oven upgrades add
+  slots and reduce bake time; completed pizzas visibly move to the serving
+  stack.
+- Serving consumes one ready pizza and one waiting guest, then places the menu
+  price in the register. The player must collect that cash before it is added to
+  spendable coins.
+- Guests replenish over time up to a four-person queue. There is no punishment
+  or frightening feedback for waiting guests in the initial kid-friendly pack.
+- Pantry, oven, and menu upgrades have three levels. Menu upgrades raise the
+  value of each served pizza.
+- Up to two chefs can be hired. A hired chef automatically prepares and bakes
+  when ingredient sets and oven capacity are available.
+- Tapping a station or its semantic HTML action walks the chef to that station
+  before performing the action. Tapping visible floor and using arrow or WASD
+  keys moves directly to a bounded destination without reversing first.
+- The player visibly carries ingredient boxes or a short pizza stack. Guests,
+  workers, the oven, supplies, preparation counter, service counter, register,
+  dining area, and upgrade pad are visible in the fixed-angle 3D restaurant.
+- The browser save uses `poodle-games.pizza-shop.save.v1` and never overwrites
+  `poodle-farm.save.v1`.
 
 ## Quality requirements
 
@@ -91,13 +148,16 @@ browser and origin; clearing site data deletes it. Invalid local data is reset
 instead of being applied. A real API error such as `503` remains visible and
 does not silently replace the remote farm. Accounts, cloud synchronization, and
 cross-device saves still require a durable backend and privacy review.
+The separate `poodle-farm.first-day.v1` localStorage value records only whether
+the optional First Day guide is active or complete; it contains no farm state
+or personal information.
 
 ## Release acceptance
 
 - `npm run check` passes.
 - `npm run test:e2e` passes in Chromium.
-- The GitHub Pages artifact uses relative asset paths and operates without an
-  API through the browser-save fallback.
+- The GitHub Pages artifact uses relative asset paths and both game packs
+  operate without an API through separate browser-save fallbacks.
 - Desktop and mobile checks cover canvas startup, pointer and keyboard movement,
   dog garden exclusion, farm actions, and automated accessibility scanning.
 - The container builds and `/api/health` passes a smoke check.

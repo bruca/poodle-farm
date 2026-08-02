@@ -29,6 +29,10 @@ body,
   overflow: hidden;
 }
 
+.game-shell[hidden] {
+  display: none !important;
+}
+
 body {
   min-height: 100vh;
   min-height: 100dvh;
@@ -80,7 +84,8 @@ canvas {
   background: linear-gradient(#bce7f2 0 28%, #83bd58 28% 100%);
 }
 
-#game-canvas {
+#game-canvas,
+#pizza-canvas {
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -92,12 +97,14 @@ canvas {
   touch-action: pinch-zoom;
 }
 
-#game-canvas:focus-visible {
+#game-canvas:focus-visible,
+#pizza-canvas:focus-visible {
   outline: 4px solid #fff3a6;
   outline-offset: -6px;
 }
 
-#game-canvas.game-unavailable {
+#game-canvas.game-unavailable,
+#pizza-canvas.game-unavailable {
   opacity: 0;
 }
 
@@ -107,8 +114,9 @@ canvas {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(to bottom, rgb(20 55 42 / 18%), transparent 18%),
-    radial-gradient(circle at center, transparent 52%, rgb(22 52 39 / 13%) 100%);
+    radial-gradient(circle at 19% 12%, rgb(255 223 161 / 18%), transparent 28%),
+    linear-gradient(to bottom, rgb(31 61 58 / 17%), transparent 20%),
+    radial-gradient(circle at center, transparent 48%, rgb(18 41 34 / 19%) 100%);
 }
 
 .loading-screen {
@@ -173,6 +181,7 @@ canvas {
 .resource-bar,
 .guide-card,
 .farm-book,
+.first-day-quest,
 .action-dock,
 .status-toast,
 .floating-control {
@@ -183,6 +192,167 @@ canvas {
     0 10px 26px rgb(31 67 49 / 18%),
     inset 0 1px rgb(255 255 255 / 85%);
   backdrop-filter: blur(12px);
+}
+
+.first-day-quest {
+  position: absolute;
+  z-index: 12;
+  left: max(0.75rem, env(safe-area-inset-left));
+  bottom: calc(6.8rem + env(safe-area-inset-bottom));
+  display: grid;
+  width: min(34rem, calc(100% - 1.5rem));
+  min-height: 5rem;
+  padding: 0.65rem 0.75rem;
+  align-items: center;
+  border: 2px solid rgb(255 255 255 / 82%);
+  border-radius: 1.3rem;
+  background: linear-gradient(
+    135deg,
+    rgb(255 252 226 / 97%),
+    rgb(235 248 219 / 96%)
+  );
+  box-shadow:
+    0 16px 36px rgb(28 61 43 / 28%),
+    inset 0 1px rgb(255 255 255 / 90%);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0.65rem;
+  pointer-events: none;
+}
+
+.first-day-quest[hidden],
+.world-hint[hidden] {
+  display: none;
+}
+
+.quest-avatar {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #b9d9ae, #fff2ce);
+  box-shadow: 0 5px 12px rgb(46 78 52 / 20%);
+  font-size: 1.65rem;
+}
+
+.quest-copy {
+  min-width: 0;
+}
+
+.quest-progress {
+  display: block;
+  margin-bottom: 0.08rem;
+  color: #668055;
+  font-size: 0.59rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.quest-copy h2 {
+  margin: 0 0 0.12rem;
+  color: #234b35;
+  font-size: 0.98rem;
+  line-height: 1.05;
+}
+
+.quest-copy p {
+  margin: 0;
+  color: #486252;
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+.quest-action {
+  min-width: 8.5rem;
+  min-height: 3rem;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: linear-gradient(#69b95e, #3d8f4d);
+  box-shadow:
+    inset 0 -3px rgb(24 93 48 / 28%),
+    0 5px 12px rgb(45 108 59 / 22%);
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 900;
+  line-height: 1.15;
+  pointer-events: auto;
+  text-shadow: 0 1px rgb(27 78 40 / 34%);
+  touch-action: manipulation;
+}
+
+.quest-action:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.quest-action:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.quest-action:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.quest-skip {
+  align-self: start;
+  min-width: 3rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: #607368;
+  cursor: pointer;
+  font-size: 0.64rem;
+  font-weight: 800;
+  pointer-events: auto;
+}
+
+.quest-skip:hover {
+  background: rgb(66 103 73 / 9%);
+}
+
+.world-hint {
+  position: absolute;
+  z-index: 11;
+  display: flex;
+  padding: 0.38rem 0.6rem;
+  align-items: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #2f7144;
+  box-shadow: 0 8px 18px rgb(24 68 41 / 28%);
+  color: #fff;
+  font-size: 0.7rem;
+  gap: 0.25rem;
+  pointer-events: none;
+  transform: translate(-50%, -125%);
+}
+
+.world-hint span {
+  display: inline-block;
+  font-size: 1.05rem;
+  animation: world-hint-bob 850ms ease-in-out infinite;
+}
+
+.game-shell.is-guided .status-toast {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.action-dock.is-guided button:not(.is-quest-action) {
+  opacity: 0.44;
+}
+
+.action-dock.is-guided button.is-quest-action {
+  outline: 4px solid #fff3a6;
+  outline-offset: 2px;
+  animation: quest-action-pulse 1.15s ease-in-out infinite;
 }
 
 .brand-card {
@@ -675,6 +845,287 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+.game-picker {
+  position: absolute;
+  z-index: 15;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(0.75rem, env(safe-area-inset-left));
+  display: flex;
+  padding: 0.28rem;
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: 999px;
+  background: rgb(255 251 236 / 92%);
+  box-shadow: 0 8px 22px rgb(31 67 49 / 18%);
+  gap: 0.2rem;
+  backdrop-filter: blur(12px);
+}
+
+.game-picker a {
+  min-height: 2.2rem;
+  padding: 0.48rem 0.72rem;
+  border-radius: 999px;
+  color: #355547;
+  font-size: 0.72rem;
+  font-weight: 850;
+  text-decoration: none;
+}
+
+.game-picker a:hover {
+  background: #fff;
+}
+
+.game-picker a.is-current {
+  background: #386641;
+  color: #fff;
+}
+
+.pizza-shell {
+  background: linear-gradient(#b9e3f2 0 28%, #e9ca9d 28% 100%);
+  color: #382c29;
+}
+
+.pizza-sunlight {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 15%), transparent 32%),
+    radial-gradient(circle at 76% 38%, transparent 46%, rgb(74 40 27 / 14%));
+}
+
+.pizza-picker a.is-current {
+  background: #bd3025;
+}
+
+.pizza-hud {
+  align-items: center;
+}
+
+.pizza-logo-card {
+  display: grid;
+  padding: 0.38rem 0.8rem;
+  border: 3px solid #fff7df;
+  border-radius: 1rem;
+  background: linear-gradient(150deg, #ef6448, #c92d24);
+  box-shadow:
+    0 10px 22px rgb(88 32 25 / 25%),
+    inset 0 2px rgb(255 255 255 / 35%);
+  color: #fff;
+  line-height: 0.9;
+  text-align: center;
+  transform: rotate(-1.5deg);
+}
+
+.pizza-logo-card span {
+  font-size: 0.55rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.pizza-logo-card strong {
+  color: #ffe26b;
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px #8f211d;
+}
+
+.pizza-resources,
+.pizza-book,
+.pizza-mission,
+.pizza-actions,
+.pizza-status,
+.pizza-center-player {
+  border-color: rgb(255 247 222 / 82%);
+  background: rgb(255 250 235 / 94%);
+  box-shadow:
+    0 12px 28px rgb(86 47 32 / 20%),
+    inset 0 1px rgb(255 255 255 / 90%);
+}
+
+.pizza-supplies-pill {
+  background: #e6f1c8;
+}
+
+.pizza-ready-pill {
+  background: #ffe3b4;
+}
+
+.pizza-guests-pill {
+  background: #d8eff6;
+}
+
+.pizza-book {
+  border-color: rgb(255 236 205 / 90%);
+}
+
+.pizza-book summary,
+.pizza-book h2 {
+  color: #6f3025;
+}
+
+.pizza-stats {
+  display: grid;
+  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.pizza-stats div {
+  padding: 0.42rem 0.22rem;
+  border-radius: 0.55rem;
+  background: #f7e9cf;
+  text-align: center;
+}
+
+.pizza-stats dt {
+  color: #765d50;
+  font-size: 0.55rem;
+  font-weight: 800;
+}
+
+.pizza-stats dd {
+  margin: 0.08rem 0 0;
+  color: #4a3029;
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
+.pizza-upgrade-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.pizza-upgrade-list button {
+  display: flex;
+  min-height: 3.7rem;
+  padding: 0.45rem;
+  align-items: center;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: #f4e2c2;
+  color: #4e332c;
+  cursor: pointer;
+  gap: 0.42rem;
+  text-align: left;
+}
+
+.pizza-upgrade-list button:hover:not(:disabled),
+.pizza-upgrade-list button.is-quest-action {
+  border-color: #ef7658;
+  background: #fff6e6;
+}
+
+.pizza-upgrade-list button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.pizza-upgrade-list button > span:first-child {
+  font-size: 1.25rem;
+}
+
+.pizza-upgrade-list strong,
+.pizza-upgrade-list small {
+  display: block;
+}
+
+.pizza-upgrade-list strong {
+  font-size: 0.68rem;
+}
+
+.pizza-upgrade-list small {
+  margin-top: 0.12rem;
+  color: #7b6558;
+  font-size: 0.56rem;
+}
+
+.pizza-mission {
+  background: linear-gradient(135deg, #fff7dd, #ffe5c5);
+}
+
+.pizza-quest-avatar {
+  background: linear-gradient(145deg, #ffd86d, #fff7df);
+}
+
+.pizza-mission .quest-action,
+.pizza-actions button.is-quest-action {
+  background: linear-gradient(#f36b4d, #cc3829);
+  color: #fff;
+}
+
+.pizza-actions {
+  width: min(60rem, calc(100% - 1.5rem));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.pizza-actions button {
+  background: linear-gradient(#fffdf8, #f5dfbd);
+  color: #57372f;
+}
+
+.pizza-actions button:nth-of-type(4),
+.pizza-actions button:nth-of-type(5) {
+  background: linear-gradient(#fff4bf, #f1ca6b);
+}
+
+.pizza-status[data-kind="success"] {
+  border-color: #ffd2a8;
+  background: rgb(255 247 225 / 96%);
+  color: #65382d;
+}
+
+.pizza-status[data-kind="error"] {
+  border-color: #ffaaa0;
+  background: rgb(255 235 226 / 96%);
+  color: #7e2923;
+}
+
+@media (max-width: 760px) {
+  .game-picker {
+    padding: 0.2rem;
+  }
+
+  .game-picker a {
+    min-height: 2rem;
+    padding: 0.42rem 0.52rem;
+    font-size: 0.64rem;
+  }
+
+  .pizza-logo-card {
+    display: none;
+  }
+
+  .pizza-book {
+    top: 4.75rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .pizza-hud {
+    left: 7rem;
+  }
+
+  .pizza-resources {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .action-dock.pizza-actions {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .pizza-actions .action-copy strong {
+    max-width: 2.9rem;
+    font-size: 0.54rem;
+  }
+
+  .pizza-mission {
+    bottom: calc(6.15rem + env(safe-area-inset-bottom));
+  }
+}
+
 @keyframes loading-bounce {
   0%,
   100% {
@@ -682,6 +1133,30 @@ a:focus-visible {
   }
   50% {
     transform: translateY(-0.5rem) rotate(4deg);
+  }
+}
+
+@keyframes world-hint-bob {
+  0%,
+  100% {
+    transform: translateY(-0.12rem);
+  }
+  50% {
+    transform: translateY(0.18rem);
+  }
+}
+
+@keyframes quest-action-pulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 -3px rgb(24 93 48 / 28%),
+      0 0 0 0 rgb(255 243 166 / 45%);
+  }
+  50% {
+    box-shadow:
+      inset 0 -3px rgb(24 93 48 / 28%),
+      0 0 0 7px rgb(255 243 166 / 0%);
   }
 }
 
@@ -765,6 +1240,44 @@ a:focus-visible {
     top: 4.5rem;
   }
 
+  .first-day-quest {
+    bottom: calc(6.15rem + env(safe-area-inset-bottom));
+    min-height: 0;
+    padding: 0.58rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.48rem;
+  }
+
+  .quest-avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.35rem;
+  }
+
+  .quest-copy {
+    padding-right: 2.8rem;
+  }
+
+  .quest-copy h2 {
+    font-size: 0.88rem;
+  }
+
+  .quest-copy p {
+    font-size: 0.65rem;
+  }
+
+  .quest-action {
+    width: 100%;
+    min-height: 3rem;
+    grid-column: 1 / -1;
+  }
+
+  .quest-skip {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+  }
+
   .action-dock {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -807,6 +1320,11 @@ a:focus-visible {
     width: 2.6rem;
     height: 2.6rem;
   }
+
+  .game-shell.is-guided .center-player {
+    top: calc(8rem + env(safe-area-inset-top));
+    bottom: auto;
+  }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
@@ -817,6 +1335,13 @@ a:focus-visible {
 
   .farm-book {
     top: 4.75rem;
+  }
+
+  .first-day-quest {
+    bottom: calc(5.45rem + env(safe-area-inset-bottom));
+    width: min(32rem, calc(100% - 6rem));
+    min-height: 4.35rem;
+    padding-block: 0.45rem;
   }
 
   .action-dock button {

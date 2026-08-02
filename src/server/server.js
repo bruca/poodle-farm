@@ -8,6 +8,8 @@ const {
   applyAction,
 } = require("../game/farmLogic");
 const catalog = require("../content/animals");
+const gamePacks = require("../content/gamePacks");
+const { getGameRuntime } = require("../game/gameRegistry");
 const { createMemoryFarmStore } = require("./stateStore");
 
 const SESSION_COOKIE = "poodle_session";
@@ -102,8 +104,17 @@ function createApp(options = {}) {
   const store = options.store || createMemoryFarmStore();
   const sessionIdFactory = options.sessionIdFactory || randomUUID;
   const animalIdFactory = options.animalIdFactory || randomUUID;
+  const entityIdFactory = options.entityIdFactory || animalIdFactory;
   const nowFactory = options.nowFactory || Date.now;
   const random = options.random || Math.random;
+  const gameStore =
+    options.gameStore ||
+    createMemoryFarmStore({
+      stateFactory(storageKey) {
+        const gameId = storageKey.slice(storageKey.lastIndexOf(":") + 1);
+        return getGameRuntime(gameId).createState({ now: nowFactory() });
+      },
+    });
   const publicDirectory = path.join(__dirname, "..", "..", "public");
 
   app.disable("x-powered-by");
@@ -112,6 +123,73 @@ function createApp(options = {}) {
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, game: "poodle-farm", version: "0.1.0" });
+  });
+
+  app.get("/api/games", (_req, res) => {
+    res.json({ games: Object.values(gamePacks) });
+  });
+
+  app.get("/api/games/:gameId/state", (req, res) => {
+    const runtime = getGameRuntime(req.params.gameId);
+    if (!runtime) {
+      return sendError(res, 404, "game_not_found", "Game pack not found.");
+    }
+    const sessionId = resolveSessionId(req, res, sessionIdFactory);
+    const storageKey = `${sessionId}:${runtime.pack.id}`;
+    const state = runtime.advanceState(gameStore.get(storageKey), nowFactory());
+    return res.json({
+      state: gameStore.set(storageKey, state),
+      catalog: runtime.catalog,
+      pack: runtime.pack,
+    });
+  });
+
+  app.post("/api/games/:gameId/actions", (req, res) => {
+    const runtime = getGameRuntime(req.params.gameId);
+    if (!runtime) {
+      return sendError(res, 404, "game_not_found", "Game pack not found.");
+    }
+    if (!req.is("application/json")) {
+      return sendError(
+        res,
+        415,
+        "json_required",
+        "Use the application/json content type.",
+      );
+    }
+    if (!runtime.validAction(req.body)) {
+      return sendError(
+        res,
+        400,
+        "invalid_action",
+        "Provide one supported game action.",
+      );
+    }
+
+    const sessionId = resolveSessionId(req, res, sessionIdFactory);
+    const storageKey = `${sessionId}:${runtime.pack.id}`;
+    try {
+      const nextState = runtime.applyAction(
+        gameStore.get(storageKey),
+        req.body.action,
+        {
+          ...req.body,
+          idFactory: entityIdFactory,
+          now: nowFactory(),
+          random,
+        },
+      );
+      return res.json({
+        state: gameStore.set(storageKey, nextState),
+        catalog: runtime.catalog,
+        pack: runtime.pack,
+      });
+    } catch (error) {
+      if (runtime.isRuleError(error)) {
+        return sendError(res, 409, error.code, error.message);
+      }
+      throw error;
+    }
   });
 
   app.get("/api/farm/state", (req, res) => {

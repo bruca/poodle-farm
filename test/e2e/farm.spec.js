@@ -10,6 +10,7 @@ async function openFarm(page) {
 }
 
 async function canvasPoint(canvas, datasetName) {
+  await expect(canvas).toHaveAttribute(datasetName, /.+/);
   const [bounds, value] = await Promise.all([
     canvas.boundingBox(),
     canvas.getAttribute(datasetName),
@@ -41,24 +42,121 @@ async function visibleCanvasPoint(page, canvas, datasetName) {
   throw new Error(`No unobscured canvas point in ${datasetName}.`);
 }
 
-test("farm opens with a tiny Poppy and no top-left message cards", async ({
+test("farm opens with a tiny Poppy, storybook buildings, and a clear first action", async ({
   page,
 }) => {
   const canvas = await openFarm(page);
   await expect(page.locator(".brand-card")).toHaveCount(0);
   await expect(page.locator(".guide-card")).toHaveCount(0);
+  await expect(canvas).toHaveAttribute(
+    "data-building-style",
+    "cinematic-storybook",
+  );
+  await expect(canvas).toHaveAttribute("data-scene-style", "natural-low-poly");
+  await expect(canvas).toHaveAttribute("data-grass-tuft-count", "24");
+  await expect(canvas).toHaveAttribute(
+    "data-poodle-coat-style",
+    "curly-breed-aware",
+  );
   await expect(canvas).toHaveAttribute("data-dog-count", "1");
   await expect(canvas).toHaveAttribute("data-ready-crops", "6");
   await expect(page.locator(".animal-card")).toHaveCount(1);
   await expect(page.locator(".animal-card")).toContainText("0 months · puppy");
+  await expect(page.locator("#first-day-quest")).toBeVisible();
+  await expect(page.locator("#first-day-title")).toHaveText(
+    "Poppy needs breakfast!",
+  );
+  await expect(
+    page.getByRole("button", { name: "Start First Day by feeding Poppy" }),
+  ).toBeEnabled();
   await expect(page.getByRole("button", { name: "Buy Biscuit" })).toBeEnabled();
+});
+
+test("First Day quest teaches the rewarding care loop and stays dismissed", async ({
+  page,
+}) => {
+  const canvas = await openFarm(page);
+  await expect(canvas).toHaveAttribute("data-first-day-step", "0");
+
+  await page
+    .getByRole("button", { name: "Start First Day by feeding Poppy" })
+    .click();
+  await expect(canvas).toHaveAttribute("data-first-day-step", "1", {
+    timeout: 10_000,
+  });
+  await expect(page.locator("#first-day-title")).toHaveText(
+    "Great job — she danced!",
+  );
+  await expect(page.locator("#world-hint")).toBeVisible();
+
+  const crop = await visibleCanvasPoint(
+    page,
+    canvas,
+    "data-ready-crop-screen-positions",
+  );
+  await page.mouse.click(crop.x, crop.y);
+  await expect(canvas).toHaveAttribute("data-first-day-step", "2", {
+    timeout: 5_000,
+  });
+
+  await page.getByRole("button", { name: /Make puppy food/ }).click();
+  await expect(canvas).toHaveAttribute("data-first-day-step", "3", {
+    timeout: 8_000,
+  });
+
+  await page.getByRole("button", { name: /Plant new corn/ }).click();
+  await expect(canvas).toHaveAttribute("data-first-day-step", "4", {
+    timeout: 8_000,
+  });
+  await expect(page.locator("#first-day-title")).toHaveText("You did it! ⭐");
+
+  await page.getByRole("button", { name: "Keep playing" }).click();
+  await expect(page.locator("#first-day-quest")).toBeHidden();
+  await expect(canvas).toHaveAttribute("data-first-day-step", "done");
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("poodle-farm.first-day.v1")),
+    )
+    .toBe("done");
+
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-game-ready", "true");
+  await expect(page.locator("#first-day-quest")).toBeHidden();
+});
+
+test("First Day quest fits a 320px screen and can be skipped", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const canvas = await openFarm(page);
+  const quest = page.locator("#first-day-quest");
+  const action = page.getByRole("button", {
+    name: "Start First Day by feeding Poppy",
+  });
+  const [questBounds, actionBounds] = await Promise.all([
+    quest.boundingBox(),
+    action.boundingBox(),
+  ]);
+  expect(questBounds).not.toBeNull();
+  expect(questBounds.x).toBeGreaterThanOrEqual(0);
+  expect(questBounds.x + questBounds.width).toBeLessThanOrEqual(320);
+  expect(actionBounds.width).toBeGreaterThanOrEqual(44);
+  expect(actionBounds.height).toBeGreaterThanOrEqual(44);
+
+  await page.getByRole("button", { name: "Skip the First Day guide" }).click();
+  await expect(quest).toBeHidden();
+  await expect(canvas).toHaveAttribute("data-first-day-step", "done");
 });
 
 test("tapping ripe corn removes it and planting starts timed regrowth", async ({
   page,
 }) => {
   const canvas = await openFarm(page);
-  const crop = await canvasPoint(canvas, "data-ready-crop-screen-position");
+  const crop = await visibleCanvasPoint(
+    page,
+    canvas,
+    "data-ready-crop-screen-positions",
+  );
   await page.mouse.click(crop.x, crop.y);
 
   await expect(page.locator("#crops")).toHaveText("1");
@@ -90,8 +188,9 @@ test("feeding grows Poppy, creates collectible poop, and fertilizes corn", async
   page,
 }) => {
   const canvas = await openFarm(page);
+  await page.getByRole("button", { name: "Skip the First Day guide" }).click();
 
-  await page.getByRole("button", { name: "Feed Poppy" }).click();
+  await page.locator('[data-action="feed"]').click();
   await expect(page.locator(".animal-card")).toContainText("3 months · puppy", {
     timeout: 10_000,
   });
@@ -103,7 +202,7 @@ test("feeding grows Poppy, creates collectible poop, and fertilizes corn", async
       return activities.find((dog) => dog.id === "poppy")?.activity;
     })
     .toBe("dancing");
-  await page.getByRole("button", { name: "Feed Poppy" }).click();
+  await page.locator('[data-action="feed"]').click();
   await expect(page.locator(".animal-card")).toContainText("6 months · puppy", {
     timeout: 10_000,
   });
@@ -226,7 +325,7 @@ test("a selected adult sale funds a selectable newborn market breed", async ({
     await act({ action: "feed", animalId: biscuit.id });
   });
   await page.reload();
-  await page.locator(".farm-book summary").click();
+  await page.locator("#farm-game .farm-book summary").click();
   await page
     .getByRole("button", { name: "Select Biscuit, 1 year · adult" })
     .click();
@@ -333,7 +432,11 @@ test("a missing API falls back to a persistent browser save", async ({
     "Farm ready — saved on this device.",
   );
 
-  const crop = await canvasPoint(canvas, "data-ready-crop-screen-position");
+  const crop = await visibleCanvasPoint(
+    page,
+    canvas,
+    "data-ready-crop-screen-positions",
+  );
   await page.mouse.click(crop.x, crop.y);
   await expect(page.locator("#crops")).toHaveText("1");
   expect(apiRequests).toBe(1);

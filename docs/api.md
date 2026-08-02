@@ -16,6 +16,46 @@ All API responses use JSON. Error responses use:
 Returns `200` with process health and the game identifier. It does not expose
 credentials or player data.
 
+## `GET /api/games`
+
+Returns `200` with `{ "games": GamePack[] }`. Each immutable pack manifest
+declares its id, title, resources, actions, enabled systems, and visual theme.
+
+## `GET /api/games/:gameId/state`
+
+Returns `200` with `{ "state": GameState, "catalog": [], "pack": GamePack }`
+for a registered game. It resolves the same anonymous session cookie while
+keeping state isolated by both session and game id.
+
+Registered ids are:
+
+- `poodle-farm`
+- `pizza-shop`
+
+An unknown or malformed id returns JSON `404` with `game_not_found`.
+
+## `POST /api/games/:gameId/actions`
+
+Accepts one strictly validated action belonging to the selected pack. Common
+response behavior matches the farm endpoint: `200` when applied, `400` for a
+malformed action, `409` for an unmet game rule, and `415` for a non-JSON body.
+
+Poppy's Pizza payloads are:
+
+- `{ "action": "collect" }`
+- `{ "action": "prep" }`
+- `{ "action": "bake" }`
+- `{ "action": "serve" }`
+- `{ "action": "collectTips" }`
+- `{ "action": "upgrade", "upgradeId": "storage" }`
+- `{ "action": "upgrade", "upgradeId": "oven" }`
+- `{ "action": "upgrade", "upgradeId": "price" }`
+- `{ "action": "hire" }`
+- `{ "action": "tick" }`
+
+`tick` advances ovens, guest arrivals, and hired workers. It does not grant
+resources by itself.
+
 ## `GET /api/farm/state`
 
 Returns `200` with `{ "state": FarmState, "catalog": Animal[] }`. It creates an
@@ -53,8 +93,9 @@ plot timers, loose poop, and manure inventory are session farm state.
 
 ## Static hosting fallback
 
-The browser first requests `api/farm/state` relative to the deployed page. A
-missing endpoint (`404` or `405`) or a network failure selects local mode for
-the current page session. Local actions reuse `src/game/farmLogic.js` and save a
+The farm first requests `api/farm/state`; generic packs request
+`api/games/:gameId/state`, all relative to the deployed page. A missing endpoint
+(`404` or `405`) or a network failure selects local mode for the current page
+session. Local actions reuse the matching pure rules module and save a
 validated, versioned state record in localStorage. Other HTTP errors remain
-visible so a temporary server incident cannot silently replace a remote farm.
+visible so a temporary server incident cannot silently fork a local game.

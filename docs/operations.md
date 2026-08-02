@@ -47,9 +47,10 @@ configure the publishing source in repository settings instead, then rerun the
 workflow.
 
 GitHub Pages has no JSON API. The first missing state request automatically
-selects localStorage mode, and the status message confirms that the farm is
-saved on the current device. Clearing browser site data resets that farm. Do
-not describe this mode as an account, cloud save, backup, or cross-device sync.
+selects localStorage mode, and the status message confirms that the selected
+game is saved on the current device. Farm and pizza saves use separate keys.
+Clearing browser site data resets both games. Do not describe this mode as an
+account, cloud save, backup, or cross-device sync.
 
 ## Repository settings
 
