@@ -31,7 +31,7 @@
     "express": "^4.22.2"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.12.1",
+    "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.62.1",
     "eslint": "^10.8.0",
     "prettier": "^3.9.6",
